@@ -8,4 +8,4 @@ RUN sed -i "s|SSLCertificateKeyFile.*|SSLCertificateKeyFile      /etc/apache2/ce
 RUN a2ensite default-ssl.conf
 RUN service apache2 restart
 EXPOSE 8080
-CMD ['apachectl', '-D', 'foreground']
+CMD ["apache2ctl", "-D", "FOREGROUND"]
