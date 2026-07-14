@@ -1,20 +1,18 @@
-# Image de base spécialement conçue pour OpenShift
-FROM registry.redhat.io/ubi8/httpd-24
-# Alternative : FROM quay.io/sclorg/httpd-24:latest
+FROM quay.io/sclorg/httpd-24:latest
 
-# Copier vos fichiers
-COPY pages /var/www/html
-COPY cert /etc/httpd/conf.d/ssl.crt/
-COPY cert /etc/httpd/conf.d/ssl.key/
+# Copier les pages web
+COPY pages /var/www/html/
 
-# Activer SSL et configurer les certificats
-RUN echo "LoadModule ssl_module modules/mod_ssl.so" >> /etc/httpd/conf.modules.d/00-ssl.conf && \
-    echo "Listen 8443" >> /etc/httpd/conf/httpd.conf && \
-    echo "SSLCertificateFile /etc/httpd/conf.d/ssl.crt/cours-oc.crt" >> /etc/httpd/conf.d/ssl.conf && \
-    echo "SSLCertificateKeyFile /etc/httpd/conf.d/ssl.key/cours-oc.key" >> /etc/httpd/conf.d/ssl.conf
+# Copier les certificats dans le répertoire attendu par le script 40-ssl-certs.sh
+# L'image détecte automatiquement la présence de ces fichiers et active SSL sur le port 8443
+COPY cert/cours-oc.crt /etc/httpd/conf.d/ssl.crt/
+COPY cert/cours-oc.key /etc/httpd/conf.d/ssl.key/
 
-# Exposer les ports
+# (Optionnel) Si vous voulez forcer le nom d'hôte pour le certificat, définissez cette variable d'environnement
+# ENV SERVER_NAME=mon-domaine.com
+
+# Les ports sont déjà exposés par l'image, vous pouvez les ré-exposer pour plus de clarté
 EXPOSE 8080 8443
 
-# La commande par défaut est déjà adaptée
-CMD ["/usr/bin/run-httpd"]
+# La commande de démarrage par défaut est déjà parfaite
+# CMD ["/usr/bin/run-httpd"]
