@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>OpenShift - Déploiement httpd (image interne OCR)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c10;
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+      color: #e6edf3;
+      line-height: 1.55;
+      padding: 2rem 1.5rem;
+    }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      background: #0f1117;
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+      overflow: hidden;
+      padding: 2rem 2rem 3rem 2rem;
+      border: 1px solid #242832;
+    }
+
+    /* En-tête avec badge */
+    .header {
+      border-bottom: 1px solid #242832;
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    .title-section h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ffffff 0%, #b0c4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.4rem;
+    }
+    .title-section .badge {
+      display: inline-block;
+      background: #1e293b;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #9ab3d5;
+      border: 1px solid #2d3a5e;
+      backdrop-filter: blur(2px);
+    }
+    .info-pill {
+      background: #181c27;
+      padding: 0.5rem 1.2rem;
+      border-radius: 36px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1px solid #2c3242;
+      color: #b9c8ff;
+    }
+
+    /* Cartes étapes */
+    .step-card {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.5rem 1.8rem;
+      margin-bottom: 1.8rem;
+      border: 1px solid #252b37;
+      transition: all 0.2s ease;
+    }
+    .step-card:hover {
+      border-color: #3e4a62;
+      background: #0e121b;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .step-num {
+      background: #1e2a3a;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1000px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #7aa9ff;
+      border: 1px solid #335;
+    }
+    .step-icon {
+      font-size: 1.6rem;
+    }
+    .step-header-text {
+      background: linear-gradient(120deg, #e2e8f0, #b9cdff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .desc-text {
+      margin-bottom: 1rem;
+      color: #cdd9f4;
+      font-weight: 400;
+      font-size: 0.98rem;
+    }
+    .code-block {
+      background: #010409;
+      border-radius: 1rem;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.85rem;
+      margin: 1rem 0 0.8rem 0;
+      border-left: 4px solid #3b82f6;
+      border: 1px solid #2a2f3c;
+      color: #e2e8f0;
+    }
+    .code-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .inline-code {
+      background: #1a1f2b;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #ffd98c;
+      border: 1px solid #2d3443;
+    }
+    .note {
+      background: #1a1f2c;
+      border-left: 4px solid #f59e0b;
+      padding: 0.75rem 1.2rem;
+      border-radius: 1rem;
+      margin: 1.2rem 0 0.4rem 0;
+      font-size: 0.9rem;
+    }
+    .route-url {
+      background: #11161f;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      word-break: break-all;
+      border: 1px solid #2a3448;
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+    .success-badge {
+      background: #0b2e1f;
+      border: 1px solid #2e7d5e;
+      color: #9effcf;
+      padding: 0.25rem 1rem;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    hr {
+      border-color: #242832;
+      margin: 1rem 0;
+    }
+    .footer-note {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6c7a91;
+      border-top: 1px solid #1f2532;
+      padding-top: 1.8rem;
+    }
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    @media (max-width: 700px) {
+      body { padding: 1rem; }
+      .container { padding: 1.2rem; }
+      .step-card { padding: 1rem; }
+      .step-title { font-size: 1.2rem; }
+    }
+    .glow-text {
+      color: #88b4ff;
+    }
+    button.copy-btn {
+      background: #1f2a3e;
+      border: none;
+      color: #bfd6ff;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.1s;
+      font-family: monospace;
+      margin-left: 0.5rem;
+    }
+    button.copy-btn:hover {
+      background: #2e3f5a;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-section">
+      <h1>📦 Déploiement httpd  (image interne OCR)</h1>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 1 - CRÉATION DEPLOYMENT -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">1</span>
+      <span class="step-icon">⚙️</span>
+      <span class="step-header-text">Créer un Deployment (Charge de travail)</span>
+    </div>
+    <div class="desc-text">
+      Accédez à <span class="inline-code">Charge de travail → Deployment</span>, puis cliquez sur <strong>«Créer Deployment»</strong>.<br>
+      Nommez votre déploiement : <span class="inline-code">httpd-deploy</span> (exemple).  
+      L'image utilisée est celle du registre interne OpenShift (<strong>OCR</strong>) :
+    </div>
+    <div class="code-block">
+      <pre>image-registry.openshift-image-registry.svc:5000/openshift/httpd:latest</pre>
+    </div>
+    <div class="desc-text">
+      🔧 Recherchez le lien <strong>«Mise à l’échelle»</strong> et configurez le nombre de <strong>replicas = 1</strong>.<br>
+      Une fois le déploiement actif, nous allons exposer l'application via un Service + Route.
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 - SERVICE -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">2</span>
+      <span class="step-icon">🔌</span>
+      <span class="step-header-text">Service : exposition interne (Mise en réseau)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Mise en réseau → Service</span>, puis cliquez sur <strong>«Créer un service»</strong>.<br>
+      Utilisez le manifest YAML suivant (ou l’interface web) :
+    </div>
+    <div class="code-block">
+      <pre>apiVersion: v1
+kind: Service
+metadata:
+  name: httdp-svc
+  namespace: arezki-guezout-dev
+spec:
+  selector:
+    app: httpd-deploy
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080</pre>
+    </div>
+    <div class="desc-text">
+      ✅ Vérifiez le sélecteur <span class="inline-code">app: httpd-deploy</span> pour lier le service à votre deployment.<br>
+      Cliquez sur <strong>«Créer»</strong> → le service <span class="inline-code">httdp-svc</span> est prêt.
+    </div>
+  </div>
+
+  <!-- ÉTAPE 3 - ROUTE + TLS + REDIRECTION -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">3</span>
+      <span class="step-icon">🌐</span>
+      <span class="step-header-text">Itinéraire (Route) : exposer vers l’extérieur</span>
+    </div>
+    <div class="desc-text">
+      Rendez-vous dans <span class="inline-code">Mise en réseau → Itinéraire</span>, puis cliquez sur <strong>«Créer un itinéraire»</strong>.<br>
+      • Nommez-le : <span class="inline-code">httpd-route</span><br>
+      • Sélectionnez le service : <span class="inline-code">httdp-svc</span> → port cible <span class="inline-code">8080 → 8080 (TCP)</span><br>
+      • 🔒 <strong>Sécuriser l'itinéraire</strong> : cochez la case<br>
+      • Terminaison TLS : <strong>Périphérique (Edge)</strong><br>
+      • Trafic non sécurisé : <strong>Rediriger</strong>
+    </div>
+    <div class="note">
+      💡 <strong>Pourquoi Périphérique + Redirection ?</strong>  
+      La terminaison TLS s’effectue au niveau de la route (périphérique), et toute requête HTTP est automatiquement redirigée vers HTTPS.
+    </div>
+    <div class="desc-text">
+      Cliquez sur <strong>«Créer»</strong>. Une URL est générée automatiquement selon le format :<br>
+      <code>https://httpd-route-[namespace].apps.[cluster-domain]</code>
+    </div>
+    <div class="flex-row">
+      <div class="route-url">
+        🔗 Exemple d'URL générée : <span id="sampleRouteUrl">https://httpd-route-arezki-guezout-dev.apps.rm3.7wse.p1.openshiftapps.com</span>
+      </div>
+    </div>
+    <div class="desc-text" style="margin-top: 1rem;">
+      🌍 Vous pouvez désormais accéder à votre application httpd via cette URL sécurisée.  
+      La redirection vous enverra automatiquement vers HTTPS et vous verrez la page par défaut d'Apache httpd.
+    </div>
+  </div>
+
+  <!-- RÉCAPITULATIF SCHÉMA LOGIQUE -->
+  <div class="step-card" style="background: #0a0d14; border-color: #2f3548;">
+    <div class="step-title">
+      <span class="step-num">📌</span>
+      <span class="step-header-text">Architecture simplifiée (interne OCR → service → route TLS)</span>
+    </div>
+    <div class="desc-text">
+      <strong>Image interne OCR</strong> → <strong>Deployment (httpd-deploy)</strong> → <strong>Service (httdp-svc:8080)</strong> → <strong>Route (Edge TLS + redirect)</strong> → 🌍 Accès externe HTTPS.
+    </div>
+    <div class="code-block" style="background:#06090f;">
+      <pre>┌──────────────────────────────┐
+│  Registry interne OCR        │
+│  (image-registry:5000/...)   │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│  Deployment httpd-deploy     │
+│  replicas: 1                 │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│  Service httdp-svc (8080)    │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│  Route (Edge TLS / Redirect) │
+│  https://httpd-route-...     │
+└──────────────┬───────────────┘
+               ▼
+           🌐 Navigateur</pre>
+    </div>
+    <div class="note" style="border-left-color: #3b82f6; background:#11171f;">
+      ✅ La registry interne OCR est accessible via <span class="inline-code">image-registry.openshift-image-registry.svc:5000</span> et permet de stocker / distribuer des images en interne sans dépendre de registres externes.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

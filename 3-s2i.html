@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenShift - Déploiement S2I (Source-to-Image) avec BuildConfig, ImageStream & Deployment</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c10;
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+      color: #e6edf3;
+      line-height: 1.55;
+      padding: 2rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #0f1117;
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+      overflow: hidden;
+      padding: 2rem 2rem 3rem 2rem;
+      border: 1px solid #242832;
+    }
+
+    .header {
+      border-bottom: 1px solid #242832;
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .title-section h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ffffff 0%, #b0c4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.4rem;
+    }
+
+    .title-section .badge {
+      display: inline-block;
+      background: #1e293b;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #9ab3d5;
+      border: 1px solid #2d3a5e;
+    }
+
+    .info-pill {
+      background: #181c27;
+      padding: 0.5rem 1.2rem;
+      border-radius: 36px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1px solid #2c3242;
+      color: #b9c8ff;
+    }
+
+    .step-card {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.5rem 1.8rem;
+      margin-bottom: 2rem;
+      border: 1px solid #252b37;
+      transition: all 0.2s ease;
+    }
+
+    .step-card:hover {
+      border-color: #3e4a62;
+      background: #0e121b;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    .step-num {
+      background: #1e2a3a;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1000px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #7aa9ff;
+      border: 1px solid #335;
+    }
+
+    .step-icon {
+      font-size: 1.6rem;
+    }
+
+    .step-header-text {
+      background: linear-gradient(120deg, #e2e8f0, #b9cdff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .desc-text {
+      margin-bottom: 1rem;
+      color: #cdd9f4;
+      font-weight: 400;
+      font-size: 0.98rem;
+    }
+
+    .code-block {
+      background: #010409;
+      border-radius: 1rem;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.85rem;
+      margin: 1rem 0 0.8rem 0;
+      border-left: 4px solid #3b82f6;
+      border: 1px solid #2a2f3c;
+      color: #e2e8f0;
+    }
+
+    .code-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .inline-code {
+      background: #1a1f2b;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #ffd98c;
+      border: 1px solid #2d3443;
+    }
+
+    .note {
+      background: #1a1f2c;
+      border-left: 4px solid #f59e0b;
+      padding: 0.75rem 1.2rem;
+      border-radius: 1rem;
+      margin: 1.2rem 0 0.4rem 0;
+      font-size: 0.9rem;
+    }
+
+    .warning {
+      background: #2c241a;
+      border-left: 4px solid #e06c00;
+      padding: 0.75rem 1.2rem;
+      border-radius: 1rem;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+
+    .route-url {
+      background: #11161f;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      word-break: break-all;
+      border: 1px solid #2a3448;
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+
+    .success-badge {
+      background: #0b2e1f;
+      border: 1px solid #2e7d5e;
+      color: #9effcf;
+      padding: 0.25rem 1rem;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    hr {
+      border-color: #242832;
+      margin: 1rem 0;
+    }
+
+    .footer-note {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6c7a91;
+      border-top: 1px solid #1f2532;
+      padding-top: 1.8rem;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 1rem; }
+      .container { padding: 1.2rem; }
+      .step-card { padding: 1rem; }
+      .step-title { font-size: 1.2rem; }
+    }
+
+    .glow-text {
+      color: #88b4ff;
+    }
+
+    .diagram {
+      background: #06090f;
+      border-radius: 1rem;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      margin: 1rem 0;
+      border: 1px solid #2a2f3c;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-section">
+      <h1>🔄 Déploiement S2I (Source-to-Image)</h1>
+      <div class="badge">BuildConfig · ImageStream · Deployment · OCR interne</div>
+    </div>
+  </div>
+
+  <!-- INTRODUCTION S2I -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">📘</span>
+      <span class="step-header-text">Comprendre le flux S2I en 3 piliers</span>
+    </div>
+    <div class="desc-text">
+      Le <strong>Source‑to‑Image (S2I)</strong> est un framework d'OpenShift qui transforme du code source en image prête à être déployée, sans écrire de Dockerfile.
+    </div>
+    <div class="diagram">
+      ┌──────────────────┐     ┌────────────────────┐     ┌─────────────────┐<br>
+      │  BuildConfig     │ ──▶ │   ImageStream      │ ──▶ │  Deployment     │<br>
+      │ (stratégie de    │     │ (tag / métadonnées │     │ (déploie l'image│<br>
+      │  construction)   │     │  de l'image finale)│     │  finale)        │<br>
+      └──────────────────┘     └────────────────────┘     └─────────────────┘
+    </div>
+    <div class="note">
+      💡 L'ImageStream agit comme une couche d'abstraction pointant vers l'image réelle, et permet de gérer les versions (<code>v1.0.0</code>, <code>latest</code>…).<br>
+      Le BuildConfig définit la source (Git) et l’image builder (ex: quay.io/startx/nodejs).<br>
+      Le Deployment consomme l’ImageStream pour déployer l’application.
+    </div>
+  </div>
+
+  <!-- ÉTAPE 1 : IMAGESTREAM -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">1</span>
+      <span class="step-icon">🏞️</span>
+      <span class="step-header-text">Création de l’ImageStream (node-img-strm)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Compilation → ImageStreams</span>, puis cliquez sur <strong>«Créer ImageStream»</strong>.<br>
+      Deux approches possibles :
+    </div>
+    <div class="code-block">
+      <pre>apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: node-img-strm
+  namespace: arezki-guezout-dev
+spec:
+  tags:
+    - name: v1.0.0
+      from:
+        kind: DockerImage
+        name: node-app-is:v1.0</pre>
+    </div>
+    <div class="desc-text">
+      ▶️ Alternative (ImageStream sans tag initial, le tag sera fourni dans le BuildConfig) :
+    </div>
+    <div class="code-block">
+      <pre>apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: node-img-strm
+  namespace: arezki-guezout-dev</pre>
+    </div>
+    <div class="desc-text">
+      ✅ Après création, dans la liste des <strong>Balises</strong>, la balise <span class="inline-code">v1.0.0</span> n’a <strong>aucun identifiant</strong> car aucune image réelle n’a encore été construite.<br>
+      🔗 La registry interne OpenShift (<strong>OCR</strong>) est accessible via : <span class="inline-code">image-registry.openshift-image-registry.svc:5000</span>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 : BUILDCONFIG + WEBHOOK + DÉCLENCHEUR -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">2</span>
+      <span class="step-icon">⚙️</span>
+      <span class="step-header-text">BuildConfig : construire l’image et l’associer à l’ImageStream</span>
+    </div>
+    <div class="desc-text">
+      <strong>Prérequis :</strong> Créez un secret webhook <span class="inline-code">gitlab-webhook</span> (type «secret du webhook»).<br>
+      Ensuite, allez dans <span class="inline-code">Compilation → BuildConfig</span> → <strong>«Créer BuildConfig»</strong> (vue Formulaire).
+    </div>
+    <ul style="margin-left: 1.8rem; margin-bottom: 1rem; color: #cdd9f4;">
+      <li>Nom : <span class="inline-code">node-bc</span></li>
+      <li>Type de source : <strong>Git</strong></li>
+      <li>URL du dépôt Git : <span class="inline-code">https://repo-dev.efi-academy.com/solutions/kubernetes/nodeapp.git</span></li>
+      <li>Options avancées git → Référence Git : <span class="inline-code">main</span></li>
+      <li>Image builder → «Compiler à partir de» : <strong>Image conteneur externe</strong> → Registre d'image : <span class="inline-code">quay.io/startx/nodejs</span></li>
+      <li>«Pousser vers» : <strong>Balise de flux d'image</strong> → Projet: <span class="inline-code">arezki-guezout-dev</span> → Flux d’image: <span class="inline-code">node-img-strm</span> → Mot clé: <span class="inline-code">v1.0.0</span></li>
+    </ul>
+    <div class="desc-text">
+      <strong>Déclencheur GitLab :</strong><br>
+      Section <strong>Options avancées → Déclencheurs</strong> → ajouter un déclencheur type <strong>GitLab</strong> et sélectionner le secret <span class="inline-code">gitlab-webhook</span>.<br>
+      Cliquez sur <strong>«Créer»</strong>.
+    </div>
+    <div class="note">
+      🚀 Après création : <span class="inline-code">Actions → Lancer la compilation</span> pour exécuter un premier build manuel.<br>
+      🔗 Pour configurer le webhook GitLab : allez sur votre BuildConfig, copiez <strong>l'URL avec le secret</strong> (visible en bas de page).<br>
+      Puis dans GitLab : <strong>Paramètres → Crochets web</strong> → Ajouter → collez l’URL, laissez le jeton secret vide, cochez <strong>«Événements poussés»</strong> et enregistrez.
+    </div>
+    <div class="warning">
+      ⚠️ Autorisation requise : Donnez les droits à <span class="inline-code">system:anonymous</span> via la commande :<br>
+      <span class="inline-code">oc policy add-role-to-user view system:anonymous -n arezki-guezout-dev</span>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 3 : DÉPLOIEMENT -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">3</span>
+      <span class="step-icon">🚢</span>
+      <span class="step-header-text">Création du Deployment (node-deploy)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Charges de travail → Déploiement</span> → <strong>«Créer Déploiement»</strong>.<br>
+      Nommez-le : <span class="inline-code">node-deploy</span>.
+    </div>
+    <div class="desc-text">
+      <strong>Configuration de l’image : deux méthodes au choix</strong>
+    </div>
+    <ul style="margin-left: 1.8rem; margin-bottom: 1rem; color: #cdd9f4;">
+      <li><strong>a)</strong> Image explicite (depuis le registre interne) :<br>
+      <span class="inline-code">image-registry.openshift-image-registry.svc:5000/arezki-guezout-dev/node-img-strm:v1.0.0</span></li>
+      <li><strong>b)</strong> Utiliser l’ImageStream directement : cocher <strong>«Déployer une image à partir d’une balise de flux d’images»</strong>, sélectionner le projet <span class="inline-code">arezki-guezout-dev</span>, le flux d'image <span class="inline-code">node-img-strm</span> et le mot‑clé <span class="inline-code">v1.0.0</span>.</li>
+    </ul>
+    <div class="desc-text">
+      ✅ Cochez impérativement <strong>«Déployer automatiquement lorsqu’une nouvelle image est disponible»</strong>.<br>
+      Cliquez sur <strong>«Créer»</strong>.
+    </div>
+    <div class="note">
+      🔁 Mise à jour continue : modifiez votre code source dans GitLab, puis relancez la compilation du BuildConfig ou poussez un commit (déclenche automatique via webhook).<br>
+      Une fois la compilation terminée, actualisez la page : l’application reflète le nouveau contenu.
+    </div>
+  </div>
+
+  <!-- ÉTAPE 4 : SERVICE -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">4</span>
+      <span class="step-icon">🔌</span>
+      <span class="step-header-text">Création du service interne (node-svc)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Mises en réseau → Services</span> → <strong>«Créer un service»</strong>.<br>
+      Utilisez le manifest suivant (vérifiez le sélecteur <strong>app: node-app</strong> correspondant à votre déploiement) :
+    </div>
+    <div class="code-block">
+      <pre>kind: Service
+apiVersion: v1
+metadata:
+  name: node-svc
+  namespace: arezki-guezout-dev
+spec:
+  selector:
+    app: node-app
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000</pre>
+    </div>
+    <div class="desc-text">
+      ▶️ Le sélecteur <span class="inline-code">app: node-app</span> doit correspondre aux labels du déploiement <span class="inline-code">node-deploy</span> (à adapter si nécessaire).<br>
+      Cliquez sur <strong>«Créer»</strong>.
+    </div>
+  </div>
+
+  <!-- ÉTAPE 5 : ROUTE -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">5</span>
+      <span class="step-icon">🌍</span>
+      <span class="step-header-text">Route : accès externe (HTTP explicite)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Mise en réseau → Itinéraire</span> → <strong>«Créer Itinéraire»</strong>.<br>
+      Nommez la route : <span class="inline-code">node-route</span>.<br>
+      Spécifiez le service <span class="inline-code">node-svc</span> et le mapping de port <span class="inline-code">3000</span>.
+    </div>
+    <div class="warning">
+      ⚠️ <strong>ATTENTION IMPORTANTE</strong> : Si votre navigateur renvoie vers HTTPS, <strong>forcez le protocole HTTP</strong> explicitement (ex: <span class="inline-code">http://node-route-arezki-guezout-dev.apps.xxx</span>) car la route peut ne pas avoir de TLS activé par défaut.
+    </div>
+    <div class="desc-text">
+      Une URL du type sera générée :
+    </div>
+    <div class="route-url">
+      🌐 http://node-route-arezki-guezout-dev.apps.rm3.7wse.p1.openshiftapps.com
+    </div>
+    <div class="desc-text">
+      Copiez l’URL générée et collez‑la dans votre navigateur. N’oubliez pas de privilégier <strong>HTTP</strong> si nécessaire.
+    </div>
+    <div class="note">
+      💡 Pour rendre la route accessible, assurez-vous que le service <span class="inline-code">node-svc</span> écoute bien sur le port 3000 et que l’application Node.js expose le port 3000.
+    </div>
+  </div>
+
+  <!-- RÉCAPITULATIF ET FLUX COMPLET -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">📌</span>
+      <span class="step-header-text">Résumé du pipeline S2I complet</span>
+    </div>
+    <div class="diagram">
+      ┌─────────────────────────────────────────────────────────────────────────┐<br>
+      │ 1. ImageStream (node-img-strm)  ── tag v1.0.0 (vide au départ)          │<br>
+      └───────────────────────────────────┬─────────────────────────────────────┘<br>
+                                          │<br>
+      ┌───────────────────────────────────▼─────────────────────────────────────┐<br>
+      │ 2. BuildConfig (node-bc)                                                │<br>
+      │    • source Git (main) : nodeapp.git                                    │<br>
+      │    • builder : quay.io/startx/nodejs                                    │<br>
+      │    • output : pousse vers node-img-strm:v1.0.0 (OCR)                    │<br>
+      │    • déclencheur : GitLab webhook secret                                │<br>
+      └───────────────────────────────────┬─────────────────────────────────────┘<br>
+                                          │ (build terminé)<br>
+      ┌───────────────────────────────────▼─────────────────────────────────────┐<br>
+      │ 3. ImageStream reçoit l’image réelle (identifiant généré)               │<br>
+      └───────────────────────────────────┬─────────────────────────────────────┘<br>
+                                          │<br>
+      ┌───────────────────────────────────▼─────────────────────────────────────┐<br>
+      │ 4. Deployment (node-deploy)                                             │<br>
+      │    • surveille l’ImageStream (déploiement auto activé)                  │<br>
+      │    • utilise node-img-strm:v1.0.0                                       │<br>
+      └───────────────────────────────────┬─────────────────────────────────────┘<br>
+                                          │<br>
+      ┌───────────────────────────────────▼─────────────────────────────────────┐<br>
+      │ 5. Service node-svc (port 3000) → Route (node-route) → Accès HTTP      │<br>
+      └─────────────────────────────────────────────────────────────────────────┘
+    </div>
+  </div>
+
+  <div class="footer-note">
+    📘 OpenShift S2I : automatisation complète de la construction à l’exposition.<br>
+    Namespace utilisé : <strong>arezki-guezout-dev</strong> – adaptez selon votre projet. URL du registre interne : <strong>image-registry.openshift-image-registry.svc:5000</strong>.
+  </div>
+</div>
+</body>
+</html>

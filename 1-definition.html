@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenShift - Présentation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(90deg, #161b22, #21262d);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #30363d;
+        }
+
+        header h1 {
+            margin: 0;
+            color: #58a6ff;
+        }
+
+        nav {
+            background-color: #161b22;
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #30363d;
+        }
+
+        nav a {
+            color: #58a6ff;
+            margin: 0 15px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            color: #1f6feb;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        section {
+            margin-bottom: 40px;
+            padding: 20px;
+            background-color: #161b22;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        h2 {
+            color: #58a6ff;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 10px;
+        }
+
+        code {
+            background-color: #0d1117;
+            padding: 5px 10px;
+            border-radius: 5px;
+            color: #79c0ff;
+        }
+
+        pre {
+            background-color: #0d1117;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #30363d;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 15px;
+            border-top: 1px solid #30363d;
+            color: #8b949e;
+        }
+
+        .highlight {
+            color: #3fb950;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>OpenShift</h1>
+    <p>Plateforme Kubernetes entreprise</p>
+</header>
+
+<nav>
+    <a href="#definition">Définition</a>
+    <a href="#differences">Différences avec Kubernetes</a>
+    <a href="#sandbox">Accès Sandbox</a>
+</nav>
+
+<div class="container">
+
+    <section id="definition">
+        <h2>📌 Définition d'OpenShift</h2>
+        <p>
+            <span class="highlight">OpenShift</span> est une plateforme PaaS (Platform as a Service) basée sur Kubernetes,
+            développée par Red Hat. Elle permet de déployer, gérer et automatiser des applications conteneurisées.
+        </p>
+
+        <p>
+            OpenShift ajoute une couche supplémentaire à Kubernetes en fournissant :
+        </p>
+
+        <ul>
+            <li>Une interface web intuitive</li>
+            <li>Des outils CI/CD intégrés (Tekton)</li>
+            <li>Une gestion avancée de la sécurité (SCC, seccomp, ...)</li>
+            <li>Une registery interne (OCR)</li>
+            <li>Un outil de construction d'images (buildConfig)</li>
+             <li>Un outil de gestion d'images avancé (imageStream)</li>
+            <li>Des outils de gestion du cluster (MCO, CVO)</li>
+        </ul>
+
+        <p>
+            En résumé : <strong>OpenShift = Kubernetes + outils + sécurité + expérience simplifiée</strong>
+        </p>
+    </section>
+
+    <section id="differences">
+        <h2>⚔️ Différences entre OpenShift et Kubernetes</h2>
+
+        <table style="width:100%; border-collapse: collapse;">
+            <tr style="background-color:#21262d;">
+                <th style="padding:10px; border:1px solid #30363d;">Critère</th>
+                <th style="padding:10px; border:1px solid #30363d;">Kubernetes</th>
+                <th style="padding:10px; border:1px solid #30363d;">OpenShift</th>
+            </tr>
+
+            <tr>
+                <td style="padding:10px; border:1px solid #30363d;">Installation</td>
+                <td style="padding:10px; border:1px solid #30363d;">Complexe</td>
+                <td style="padding:10px; border:1px solid #30363d;">Simplifiée</td>
+            </tr>
+
+            <tr>
+                <td style="padding:10px; border:1px solid #30363d;">Interface Web</td>
+                <td style="padding:10px; border:1px solid #30363d;">Basique / optionnelle</td>
+                <td style="padding:10px; border:1px solid #30363d;">Complète et intégrée</td>
+            </tr>
+
+            <tr>
+                <td style="padding:10px; border:1px solid #30363d;">Sécurité</td>
+                <td style="padding:10px; border:1px solid #30363d;">Configuration manuelle</td>
+                <td style="padding:10px; border:1px solid #30363d;">Sécurité renforcée par défaut (SCC)</td>
+            </tr>
+
+            <tr>
+                <td style="padding:10px; border:1px solid #30363d;">CI/CD</td>
+                <td style="padding:10px; border:1px solid #30363d;">Non inclus</td>
+                <td style="padding:10px; border:1px solid #30363d;">Inclus (Tekton)</td>
+            </tr>
+
+            <tr>
+                <td style="padding:10px; border:1px solid #30363d;">Gestion des images</td>
+                <td style="padding:10px; border:1px solid #30363d;">Externe</td>
+                <td style="padding:10px; border:1px solid #30363d;">Registry intégré</td>
+            </tr>
+        </table>
+
+        <p style="margin-top:15px;">
+            👉 Kubernetes est une <strong>boîte à outils</strong>, tandis qu’OpenShift est une 
+            <strong>solution prête à l’emploi</strong>.
+        </p>
+    </section>
+
+    <section id="sandbox">
+        <h2>🚀 Accéder à la Sandbox OpenShift</h2>
+
+        <p>
+            Red Hat propose une sandbox gratuite pour tester OpenShift sans installation.
+        </p>
+
+        <h3>Étapes :</h3>
+        <ol>
+            <li>Créer un compte Red Hat</li>
+            <li>Accéder à la sandbox développeur via l'url <a href="https://sandbox.redhat.com/">https://sandbox.redhat.com/</a></li>
+            <li>Lancer un environnement OpenShift</li>
+        </ol>
+
+        <p>Une fois connecté :</p>
+
+        <ul>
+            <li>Accès à la console web</li>
+            <li>Création de projets</li>
+            <li>Déploiement d’applications</li>
+        </ul>
+
+        <p class="highlight">
+            ⚠️ La sandbox est limitée dans le temps (souvent ~30 jours) renouvlable.
+        </p>
+    </section>
+
+</div>
+
+<footer>
+    <p>© 2026 - Présentation OpenShift | GUEZOUT arezki</p>
+</footer>
+
+</body>
+</html>

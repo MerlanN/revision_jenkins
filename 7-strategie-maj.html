@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>OpenShift - Stratégies de mise à jour : Blue/Green & Canary</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c10;
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+      color: #e6edf3;
+      line-height: 1.55;
+      padding: 2rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #0f1117;
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+      overflow: hidden;
+      padding: 2rem 2rem 3rem 2rem;
+      border: 1px solid #242832;
+    }
+
+    .header {
+      border-bottom: 1px solid #242832;
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .title-section h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ffffff 0%, #b0c4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.4rem;
+    }
+
+    .title-section .badge {
+      display: inline-block;
+      background: #1e293b;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #9ab3d5;
+      border: 1px solid #2d3a5e;
+    }
+
+    .info-pill {
+      background: #181c27;
+      padding: 0.5rem 1.2rem;
+      border-radius: 36px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1px solid #2c3242;
+      color: #b9c8ff;
+    }
+
+    .prereq {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid #252b37;
+    }
+
+    .two-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.8rem;
+      margin-bottom: 2rem;
+    }
+
+    .strategy-card {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      border: 1px solid #252b37;
+      transition: all 0.2s ease;
+    }
+
+    .strategy-card:hover {
+      border-color: #3e4a62;
+      background: #0e121b;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #2a2f3c;
+    }
+
+    .card-icon {
+      font-size: 1.8rem;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 1rem 0;
+    }
+
+    .step-list li {
+      margin-bottom: 0.85rem;
+      padding-left: 1.5rem;
+      position: relative;
+      color: #cdd9f4;
+      font-size: 0.93rem;
+    }
+
+    .step-list li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      color: #3b82f6;
+    }
+
+    .inline-code {
+      background: #1a1f2b;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: #ffd98c;
+      border: 1px solid #2d3443;
+      white-space: nowrap;
+    }
+
+    .code-block {
+      background: #010409;
+      border-radius: 1rem;
+      padding: 0.8rem 1rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      margin: 1rem 0;
+      border-left: 4px solid #3b82f6;
+      border: 1px solid #2a2f3c;
+      color: #e2e8f0;
+    }
+
+    .code-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .schema {
+      background: #06090f;
+      border-radius: 1rem;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.75rem;
+      line-height: 1.5;
+      margin: 1rem 0;
+      border: 1px solid #2a2f3c;
+      text-align: center;
+    }
+
+    .weight-badge {
+      background: #1a2a3a;
+      border-radius: 20px;
+      padding: 0.2rem 0.7rem;
+      font-family: monospace;
+      font-size: 0.75rem;
+      display: inline-block;
+      margin: 0.2rem;
+    }
+
+    .note {
+      background: #1a1f2c;
+      border-left: 4px solid #f59e0b;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      margin: 1rem 0;
+      font-size: 0.85rem;
+    }
+
+    .success-badge {
+      background: #0b2e1f;
+      border: 1px solid #2e7d5e;
+      color: #9effcf;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .warning-badge {
+      background: #2c241a;
+      border: 1px solid #b87c2e;
+      color: #ffcd85;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .upgrade-flow {
+      background: #0b0e16;
+      border-radius: 1rem;
+      padding: 0.8rem;
+      margin: 0.8rem 0;
+    }
+
+    hr {
+      border-color: #242832;
+      margin: 1rem 0;
+    }
+
+    .footer-note {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6c7a91;
+      border-top: 1px solid #1f2532;
+      padding-top: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .two-columns {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      body {
+        padding: 1rem;
+      }
+      .container {
+        padding: 1.2rem;
+      }
+      .inline-code {
+        white-space: normal;
+        word-break: break-word;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-section">
+      <h1>🔄 Stratégies de mise à jour · OpenShift</h1>
+      <div class="badge">Blue/Green · Canary · Upgrade · Rollback</div>
+    </div>
+  </div>
+
+  <!-- Prérequis : déploiements et services -->
+  <div class="prereq">
+    <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem;">
+      <span style="font-size: 1.8rem;">⚙️</span>
+      <span style="font-weight: 700; font-size: 1.2rem;">Prérequis communs</span>
+    </div>
+    <ul class="step-list">
+      <li>Déployer les deux images : <span class="inline-code">arezkiguezout/python_app:blue</span> et <span class="inline-code">arezkiguezout/python_app:green</span></li>
+      <li>Affecter un <strong>service distinct</strong> à chaque déploiement :<br>
+          • <span class="inline-code">svc-blue</span> → pointe vers le déploiement blue<br>
+          • <span class="inline-code">svc-green</span> → pointe vers le déploiement green
+      </li>
+    </ul>
+    <div class="code-block">
+      <pre># Exemple de services (à adapter selon vos labels)
+kind: Service
+metadata:
+  name: svc-blue
+spec:
+  selector:
+    app: python-app
+    version: blue
+---
+kind: Service
+metadata:
+  name: svc-green
+spec:
+  selector:
+    app: python-app
+    version: green</pre>
+    </div>
+  </div>
+
+  <!-- GRILLE : BLUE/GREEN et CANARY -->
+  <div class="two-columns">
+    
+    <!-- ==================== BLUE / GREEN ==================== -->
+    <div class="strategy-card">
+      <div class="card-title">
+        <span class="card-icon">🔵🟢</span>
+        <span style="background: linear-gradient(120deg,#e2e8f0,#b9cdff); background-clip:text; -webkit-background-clip:text; color:transparent;">Blue / Green</span>
+      </div>
+      <div class="desc-text" style="margin-bottom: 0.8rem;">
+        <strong>Une seule route</strong> associée à un seul service à la fois (blue ou green).<br>
+        Bascule atomique entre versions.
+      </div>
+
+      <div class="schema">
+        <pre>       ROUTE ===(OK / X)===> BLUE SERVICE ======> BLUE DEPLOYMENT
+        ||
+         =====(X / OK)====> GREEN SERVICE =====> GREEN DEPLOYMENT</pre>
+      </div>
+
+      <div class="step-list" style="margin-top: 0.5rem;">
+        <li><strong>Initialisation :</strong> créer une route et l'associer au <span class="inline-code">service blue</span></li>
+        <li>Tout le trafic va vers la version <span class="inline-code">blue</span></li>
+      </div>
+
+      <div class="upgrade-flow">
+        <div style="font-weight: bold; color: #7aa9ff; margin-bottom: 0.5rem;">🚀 UPGRADE (blue → green)</div>
+        <ul class="step-list" style="margin: 0;">
+          <li>Modifier la route : remplacer le service associé par <span class="inline-code">svc-green</span></li>
+          <li>Les clients basculent <strong>instantanément</strong> vers green</li>
+        </ul>
+      </div>
+
+      <div class="upgrade-flow">
+        <div style="font-weight: bold; color: #7aa9ff; margin-bottom: 0.5rem;">⏪ ROLLBACK (green → blue)</div>
+        <ul class="step-list" style="margin: 0;">
+          <li>Modifier la route : remplacer le service par <span class="inline-code">svc-blue</span></li>
+          <li>Retour immédiat à la version stable</li>
+        </ul>
+      </div>
+
+      <div class="note">
+        💡 <strong>Avantage :</strong> bascule instantanée, aucune perte de trafic. Idéal pour les versions majeures.<br>
+        ⚠️ Nécessite deux environnements actifs (consommation de ressources).
+      </div>
+      <div class="flex-row">
+        <span class="success-badge">🔵 Route → svc-blue</span>
+        <span class="success-badge">🟢 Route → svc-green</span>
+        <span class="success-badge">⚡ Bascule instantanée</span>
+      </div>
+    </div>
+
+    <!-- ==================== CANARY ==================== -->
+    <div class="strategy-card">
+      <div class="card-title">
+        <span class="card-icon">🐤</span>
+        <span style="background: linear-gradient(120deg,#e2e8f0,#b9cdff); background-clip:text; -webkit-background-clip:text; color:transparent;">Canary (pondération)</span>
+      </div>
+      <div class="desc-text" style="margin-bottom: 0.8rem;">
+        <strong>Une seule route</strong> associée aux deux services avec pondérations (weight).<br>
+        Introduction progressive du trafic.
+      </div>
+
+      <div class="schema">
+        <pre>      ROUTE ===(100%)===> BLUE SERVICE ======> BLUE DEPLOYMENT
+       ||
+        =====(0%)====> GREEN SERVICE =====> GREEN DEPLOYMENT</pre>
+      </div>
+
+      <div class="step-list" style="margin-top: 0.5rem;">
+        <li><strong>Initialisation :</strong> route avec deux services : blue weight=<span class="inline-code">100</span>, green weight=<span class="inline-code">0</span></li>
+        <li>Tout le trafic va vers blue</li>
+      </div>
+
+      <div class="upgrade-flow">
+        <div style="font-weight: bold; color: #7aa9ff; margin-bottom: 0.5rem;">🚀 UPGRADE progressif (canary)</div>
+        <ul class="step-list" style="margin: 0;">
+          <li>Étape 1 : <span class="inline-code">weight blue=90 / weight green=10</span></li>
+          <li>Étape 2 : <span class="inline-code">weight blue=70 / weight green=30</span></li>
+          <li>Étape 3 : <span class="inline-code">weight blue=50 / weight green=50</span></li>
+          <li>Étape 4 : <span class="inline-code">weight blue=30 / weight green=70</span></li>
+          <li>Étape 5 : <span class="inline-code">weight blue=10 / weight green=90</span></li>
+          <li>Final : <span class="inline-code">weight blue=0 / weight green=100</span> → green 100%</li>
+        </ul>
+      </div>
+
+      <div class="upgrade-flow">
+        <div style="font-weight: bold; color: #7aa9ff; margin-bottom: 0.5rem;">⏪ ROLLBACK (progressif ou immédiat)</div>
+        <ul class="step-list" style="margin: 0;">
+          <li>Redonner 100% à blue en une ou plusieurs étapes : <span class="inline-code">blue=100 / green=0</span></li>
+          <li>Retour total à la version stable</li>
+        </ul>
+      </div>
+
+      <div class="note">
+        💡 <strong>Avantage :</strong> valider la nouvelle version avec un faible pourcentage du trafic, mesurer les erreurs, puis augmenter progressivement.<br>
+      </div>
+      <div class="flex-row">
+        <span class="success-badge">⚖️ Pondération 100/0 → 0/100</span>
+        <span class="success-badge">📊 Test en conditions réelles</span>
+      </div>
+    </div>
+  </div>
+
+ 
+
+  <!-- COMPARAISON DES DEUX STRATÉGIES -->
+  <div class="strategy-card" style="margin-top: 0;">
+    <div class="card-title">
+      <span class="card-icon">📊</span>
+      <span>Comparaison Blue/Green vs Canary</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between;">
+      <div style="flex: 1;">
+        <div style="font-weight: bold; color: #3b82f6;">🔵🟢 Blue/Green</div>
+        <ul class="step-list" style="margin-top: 0.3rem;">
+          <li>Bascule <strong>tout ou rien</strong></li>
+          <li>Deux services + une route</li>
+          <li>Rollback immédiat via changement de service</li>
+          <li>Simple à mettre en œuvre</li>
+          <li>Idéal pour frontaux statiques ou API critiques</li>
+        </ul>
+      </div>
+      <div style="flex: 1;">
+        <div style="font-weight: bold; color: #f59e0b;">🐤 Canary</div>
+        <ul class="step-list" style="margin-top: 0.3rem;">
+          <li>Déploiement <strong>progressif</strong> (pourcentage)</li>
+          <li>Deux services + route avec weight</li>
+          <li>Validation réelle avec une partie du trafic</li>
+          <li>Rollback possible progressif ou immédiat</li>
+          <li>Idéal pour observabilité / A/B testing</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      🧪 <strong>Bonnes pratiques OpenShift :</strong> Pour le Canary, utilisez les annotations sur la route :<br>
+      <span class="inline-code">haproxy.router.openshift.io/balance: roundrobin</span> et <span class="inline-code">spec.alternateBackends</span> pour définir les poids.
+    </div>
+  </div>
+
+  <!-- COMMANDES CLI INDICATIVES -->
+  <div class="strategy-card">
+    <div class="card-title">
+      <span class="card-icon">⌨️</span>
+      <span>Commandes référence (OpenShift CLI)</span>
+    </div>
+    <div class="code-block">
+      <pre># Blue/Green : modifier le service associé à une route
+oc patch route ma-route --patch '{"spec":{"to":{"name":"svc-green"}}}' --type merge
+
+# Canary : création d'une route avec pondération (exemple via YAML)
+oc create route edge canary-route --service=svc-blue --weight=90 --alternate-backend=svc-green --alternate-weight=10
+
+# Vérifier la configuration d'une route
+oc get route ma-route -o yaml</pre>
+    </div>
+  </div>
+
+  
+</div>
+</body>
+</html>

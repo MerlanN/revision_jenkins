@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>OpenShift - Pipeline Tekton CI/CD (clone, build, deploy)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c10;
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+      color: #e6edf3;
+      line-height: 1.55;
+      padding: 2rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #0f1117;
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+      overflow: hidden;
+      padding: 2rem 2rem 3rem 2rem;
+      border: 1px solid #242832;
+    }
+
+    .header {
+      border-bottom: 1px solid #242832;
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .title-section h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ffffff 0%, #b0c4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.4rem;
+    }
+
+    .title-section .badge {
+      display: inline-block;
+      background: #1e293b;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #9ab3d5;
+      border: 1px solid #2d3a5e;
+    }
+
+    .info-pill {
+      background: #181c27;
+      padding: 0.5rem 1.2rem;
+      border-radius: 36px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1px solid #2c3242;
+      color: #b9c8ff;
+    }
+
+    .section {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid #252b37;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #2a2f3c;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0.8rem 0 1rem 0;
+    }
+
+    .step-list li {
+      margin-bottom: 0.85rem;
+      padding-left: 1.5rem;
+      position: relative;
+      color: #cdd9f4;
+      font-size: 0.93rem;
+    }
+
+    .step-list li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      color: #3b82f6;
+    }
+
+    .inline-code {
+      background: #1a1f2b;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: #ffd98c;
+      border: 1px solid #2d3443;
+      white-space: nowrap;
+    }
+
+    .code-block {
+      background: #010409;
+      border-radius: 1rem;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      margin: 1rem 0;
+      border-left: 4px solid #3b82f6;
+      border: 1px solid #2a2f3c;
+      color: #e2e8f0;
+    }
+
+    .code-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin: 1rem 0;
+    }
+
+    .task-card {
+      background: #080b10;
+      border-radius: 1.2rem;
+      padding: 1rem;
+      border: 1px solid #2a2f3c;
+    }
+
+    .task-card h3 {
+      color: #7aa9ff;
+      margin-bottom: 0.5rem;
+      font-size: 1.1rem;
+    }
+
+    .note {
+      background: #1a1f2c;
+      border-left: 4px solid #f59e0b;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      margin: 1rem 0;
+      font-size: 0.85rem;
+    }
+
+    .success-badge {
+      background: #0b2e1f;
+      border: 1px solid #2e7d5e;
+      color: #9effcf;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .pipeline-flow {
+      background: #06090f;
+      border-radius: 1rem;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.8rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .footer-note {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6c7a91;
+      border-top: 1px solid #1f2532;
+      padding-top: 1.5rem;
+    }
+
+    hr {
+      border-color: #242832;
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 1rem;
+      }
+      .container {
+        padding: 1.2rem;
+      }
+      .inline-code {
+        white-space: normal;
+        word-break: break-word;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-section">
+      <h1>⚙️ Pipeline Tekton · CI/CD sur OpenShift</h1>
+      <div class="badge">Tasks · Pipeline · PipelineRun · Clone → Build → Deploy</div>
+    </div>
+    <div class="info-pill">
+      📦 git-clone + buildah + oc deploy · OCR interne
+    </div>
+  </div>
+
+  <!-- Vue d'ensemble -->
+  <div class="section">
+    <div class="section-title">
+      <span>🔁</span>
+      <span>Pipeline CI/CD : 3 étapes automatiques</span>
+    </div>
+    <div class="pipeline-flow">
+      ┌──────────┐     ┌──────────┐     ┌──────────┐<br>
+      │  clone   │ ──▶ │  build   │ ──▶ │  deploy  │<br>
+      │ (git)    │     │ (buildah)│     │ (oc)     │<br>
+      └──────────┘     └──────────┘     └──────────┘
+    </div>
+    <div class="desc-text">
+      Tekton permet de définir des pipelines natifs Kubernetes. Chaque étape (<strong>Task</strong>) est exécutée dans son propre conteneur.<br>
+      Le pipeline ci-dessous clone un dépôt Git, construit une image avec Buildah, puis déploie l'application sur OpenShift.
+    </div>
+  </div>
+
+  <!-- ============ ÉTAPE 1 : TASKS ============ -->
+  <div class="section">
+    <div class="section-title">
+      <span>📋</span>
+      <span>1 · Création des Tasks (Tâches)</span>
+    </div>
+    <div class="desc-text">
+      Rendez-vous dans <span class="inline-code">Pipelines → Tasks</span>, puis cliquez sur <strong>Créer → Task</strong> pour chaque manifeste.
+    </div>
+
+    <div class="task-grid">
+      <!-- Task 1 : git-clone -->
+      <div class="task-card">
+        <h3>📂 Task : git-clone</h3>
+        <div class="code-block" style="margin: 0.5rem 0; max-height: 280px; overflow-y: auto;">
+          <pre>apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: git-clone
+  namespace: arezki-guezout-dev
+spec:
+  params:
+    - name: repo-url
+      type: string
+    - default: main
+      name: revision
+      type: string
+  steps:
+    - image: alpine/git
+      name: clone
+      script: |
+        rm -rf source
+        mkdir source
+        cd source
+        git clone $(params.repo-url) .
+        git checkout $(params.revision)
+      workingDir: $(workspaces.source.path)
+  workspaces:
+    - name: source</pre>
+        </div>
+        <div class="desc-text" style="font-size: 0.8rem;">Clone un dépôt Git et se positionne sur la branche spécifiée.</div>
+      </div>
+
+      <!-- Task 2 : build-image -->
+      <div class="task-card">
+        <h3>🐳 Task : build-image</h3>
+        <div class="code-block" style="margin: 0.5rem 0; max-height: 320px; overflow-y: auto;">
+          <pre>apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: build-image
+  namespace: arezki-guezout-dev
+spec:
+  params:
+    - name: image
+      type: string
+  steps:
+    - env:
+        - name: BUILDAH_ISOLATION
+          value: chroot
+      image: quay.io/buildah/stable
+      name: build
+      script: |
+        buildah bud --storage-driver=vfs -t $(params.image) .
+        buildah push --storage-driver=vfs $(params.image)
+      securityContext:
+        capabilities:
+          add:
+            - SETFCAP
+      workingDir: $(workspaces.source.path)/source
+  workspaces:
+    - name: source</pre>
+        </div>
+        <div class="desc-text" style="font-size: 0.8rem;">Construit l'image Docker depuis le Dockerfile et la pousse vers le registre interne (OCR).</div>
+      </div>
+
+      <!-- Task 3 : deploy-openshift -->
+      <div class="task-card">
+        <h3>🚀 Task : deploy-openshift</h3>
+        <div class="code-block" style="margin: 0.5rem 0; max-height: 300px; overflow-y: auto;">
+          <pre>apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: deploy-openshift
+  namespace: arezki-guezout-dev
+spec:
+  params:
+    - name: deployment-name
+      type: string
+    - name: container-name
+      type: string
+    - name: image
+      type: string
+  steps:
+    - computeResources: {}
+      image: registry.redhat.io/openshift4/ose-cli
+      name: deploy
+      script: |
+        echo "Déploiement de l'image $(params.image)"
+        oc create deployment mon-app \
+          --image=image-registry.openshift-image-registry.svc:5000/arezki-guezout-dev/python_app:latest
+        oc rollout status deployment/$(params.deployment-name)
+      ...</pre>
+        </div>
+        <div class="desc-text" style="font-size: 0.8rem;">Déploie l'image construite sur OpenShift avec <span class="inline-code">oc create deployment</span>.</div>
+      </div>
+    </div>
+    <div class="note">
+      💡 Les tasks utilisent des <strong>workspaces</strong> pour partager les fichiers (code source) entre les étapes. Le workspace <span class="inline-code">source</span> est partagé via un PVC.
+    </div>
+  </div>
+
+  <!-- ============ ÉTAPE 2 : PIPELINE ============ -->
+  <div class="section">
+    <div class="section-title">
+      <span>🔗</span>
+      <span>2 · Création du Pipeline (ci-cd-pipeline)</span>
+    </div>
+    <div class="desc-text">
+      Allez dans <span class="inline-code">Pipelines → Pipelines</span>, cliquez sur <strong>Créer → Pipeline</strong> et collez le manifeste.
+    </div>
+    <div class="code-block">
+      <pre>apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: ci-cd-pipeline
+  namespace: arezki-guezout-dev
+spec:
+  params:
+    - name: repo-url
+      type: string
+    - name: image
+      type: string
+    - name: deployment-name
+      type: string
+    - name: container-name
+      type: string
+  tasks:
+    - name: clone
+      params:
+        - name: repo-url
+          value: $(params.repo-url)
+      taskRef:
+        kind: Task
+        name: git-clone
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+    - name: build
+      params:
+        - name: image
+          value: $(params.image)
+      runAfter:
+        - clone
+      taskRef:
+        kind: Task
+        name: build-image
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+    - name: deploy
+      params:
+        - name: deployment-name
+          value: $(params.deployment-name)
+        - name: container-name
+          value: $(params.container-name)
+        - name: image
+          value: $(params.image)
+      runAfter:
+        - build
+      taskRef:
+        kind: Task
+        name: deploy-openshift
+  workspaces:
+    - name: shared-workspace</pre>
+    </div>
+    <div class="desc-text">
+      ✅ Le pipeline enchaîne les trois tasks : <strong>clone → build → deploy</strong>.
+      Il définit des paramètres (<span class="inline-code">repo-url</span>, <span class="inline-code">image</span>, <span class="inline-code">deployment-name</span>, <span class="inline-code">container-name</span>) et un workspace partagé.
+    </div>
+  </div>
+
+  <!-- ============ ÉTAPE 3 : PIPELINERUN ============ -->
+  <div class="section">
+    <div class="section-title">
+      <span>▶️</span>
+      <span>3 · Exécution du Pipeline (PipelineRun)</span>
+    </div>
+    <div class="desc-text">
+      Dans <span class="inline-code">Pipelines → Pipelines</span>, cliquez sur <strong>Créer → Exécution de pipeline</strong> et utilisez ce manifeste :
+    </div>
+    <div class="code-block">
+      <pre>apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: ci-cd-pipeline-run-1
+spec:
+  pipelineRef:
+    name: ci-cd-pipeline
+  params:
+    - name: repo-url
+      value: 'https://repo-dev.efi-academy.com/arezkiguezout/python_app_blue.git'
+    - name: image
+      value: 'image-registry.openshift-image-registry.svc:5000/arezki-guezout-dev/python_app:latest'
+    - name: deployment-name
+      value: mon-app
+    - name: container-name
+      value: app
+  workspaces:
+    - name: shared-workspace
+      volumeClaimTemplate:
+        metadata:
+          name: tekton-workspace
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi</pre>
+    </div>
+    <ul class="step-list">
+      <li><strong>repo-url :</strong> dépôt Git contenant l'application (python_app_blue)</li>
+      <li><strong>image :</strong> destination sur le registry interne OpenShift (OCR)</li>
+      <li><strong>deployment-name :</strong> nom du déploiement créé (<span class="inline-code">mon-app</span>)</li>
+      <li><strong>workspace :</strong> PVC de 1Gi partagé entre les tâches</li>
+    </ul>
+    <div class="note">
+      🚀 Une fois le PipelineRun lancé, vous pouvez suivre l'exécution dans l'interface OpenShift (logs de chaque task).
+    </div>
+  </div>
+
+  <!-- ============ ÉTAPE 4 : VÉRIFICATIONS ============ -->
+  <div class="section">
+    <div class="section-title">
+      <span>🔍</span>
+      <span>4 · Vérifications post-exécution</span>
+    </div>
+    <ul class="step-list">
+      <li>Dans <span class="inline-code">Charges de travail → Déploiement</span> : le déploiement <span class="inline-code">mon-app</span> doit être présent.</li>
+      <li>Dans <span class="inline-code">Compilations → ImageStream</span> : l'image <span class="inline-code">python_app:latest</span> a été poussée vers le registre interne.</li>
+    </ul>
+    <div class="code-block">
+      <pre>📦 ImageStream générée : python_app
+🔖 Tag: latest → image construite par Buildah et poussée vers OCR</pre>
+    </div>
+  </div>
+
+  <!-- ============ ÉTAPE 5 : SERVICE ET ROUTE ============ -->
+  <div class="section">
+    <div class="section-title">
+      <span>🌐</span>
+      <span>5 · Création du Service & Route</span>
+    </div>
+    <div class="desc-text">
+      Pour exposer l'application déployée (<span class="inline-code">mon-app</span>) :
+    </div>
+    <ul class="step-list">
+      <li>Créez un <strong>Service</strong> avec le label <span class="inline-code">app: mon-app</span> sur le port <span class="inline-code">8080</span></li>
+      <li>Créez une <strong>Route</strong> associée à ce service pour un accès externe</li>
+    </ul>
+    <div class="code-block">
+      <pre># Service YAML (exemple)
+apiVersion: v1
+kind: Service
+metadata:
+  name: mon-app-svc
+spec:
+  selector:
+    app: mon-app
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+# Route YAML
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: mon-app-route
+spec:
+  to:
+    kind: Service
+    name: mon-app-svc
+  port:
+    targetPort: 8080</pre>
+    </div>
+    <div class="flex-row">
+      <span class="success-badge">✅ Service exposé sur port 8080</span>
+      <span class="success-badge">🌍 Route générée</span>
+      <span class="success-badge">🚀 Application accessible</span>
+    </div>
+    <div class="note">
+      💡 L'application Python (python_app_blue) écoute généralement sur le port 8080. Adaptez selon le Dockerfile source.
+    </div>
+  </div>
+
+  <!-- RÉCAPITULATIF -->
+  <div class="section">
+    <div class="section-title">
+      <span>📌</span>
+      <span>Récapitulatif complet du pipeline Tekton</span>
+    </div>
+    <div class="pipeline-flow">
+      <strong>PipelineRun</strong><br>
+      ↓<br>
+      <strong>Task git-clone</strong> → clone du dépôt python_app_blue.git (branch main)<br>
+      ↓<br>
+      <strong>Task build-image</strong> → buildah bud + push vers OCR : python_app:latest<br>
+      ↓<br>
+      <strong>Task deploy-openshift</strong> → oc create deployment mon-app --image=...<br>
+      ↓<br>
+      <strong>Service + Route</strong> → exposition sur port 8080
+    </div>
+    <div class="flex-row" style="justify-content: center;">
+      <span class="success-badge">🐙 Tekton Pipeline</span>
+      <span class="success-badge">📦 Buildah</span>
+      <span class="success-badge">🖥️ OpenShift CLI</span>
+      <span class="success-badge">🔁 CI/CD natif</span>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    📘 <strong>Bonnes pratiques Tekton</strong> : Utilisez des workspaces pour partager les données entre tasks. Les PipelineRuns créent des PVC temporaires (ou persistent).<br>
+    Le pipeline construit une image à partir d'un dépôt Git, la pousse vers le registre interne OpenShift (<strong>OCR</strong>), puis déploie l'application. Enfin, un service et une route exposent l'application.<br>
+    <strong>Namespace utilisé :</strong> <span class="inline-code">arezki-guezout-dev</span> – adaptez selon vos besoins.
+  </div>
+</div>
+</body>
+</html>

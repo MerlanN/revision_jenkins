@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenShift - Déploiement via Dockerfile & Conteneur</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c10;
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+      color: #e6edf3;
+      line-height: 1.55;
+      padding: 2rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #0f1117;
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+      overflow: hidden;
+      padding: 2rem 2rem 3rem 2rem;
+      border: 1px solid #242832;
+    }
+
+    .header {
+      border-bottom: 1px solid #242832;
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .title-section h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ffffff 0%, #b0c4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.4rem;
+    }
+
+    .title-section .badge {
+      display: inline-block;
+      background: #1e293b;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #9ab3d5;
+      border: 1px solid #2d3a5e;
+    }
+
+    .info-pill {
+      background: #181c27;
+      padding: 0.5rem 1.2rem;
+      border-radius: 36px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1px solid #2c3242;
+      color: #b9c8ff;
+    }
+
+    /* deux colonnes pour les méthodes */
+    .methods-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .method-card {
+      background: #0c0f16;
+      border-radius: 1.5rem;
+      padding: 1.5rem 1.5rem;
+      border: 1px solid #252b37;
+      transition: all 0.2s ease;
+      height: fit-content;
+    }
+
+    .method-card:hover {
+      border-color: #3e4a62;
+      background: #0e121b;
+    }
+
+    .method-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #2a2f3c;
+    }
+
+    .method-icon {
+      font-size: 2rem;
+    }
+
+    .method-num {
+      background: #1e2a3a;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1000px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #7aa9ff;
+      border: 1px solid #335;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 1rem 0;
+    }
+
+    .step-list li {
+      margin-bottom: 0.9rem;
+      padding-left: 1.5rem;
+      position: relative;
+      color: #cdd9f4;
+      font-size: 0.95rem;
+    }
+
+    .step-list li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      color: #3b82f6;
+    }
+
+    .inline-code {
+      background: #1a1f2b;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: #ffd98c;
+      border: 1px solid #2d3443;
+    }
+
+    .code-block {
+      background: #010409;
+      border-radius: 1rem;
+      padding: 0.8rem 1rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      margin: 1rem 0;
+      border-left: 3px solid #3b82f6;
+      border: 1px solid #2a2f3c;
+      color: #e2e8f0;
+    }
+
+    .code-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note {
+      background: #1a1f2c;
+      border-left: 4px solid #f59e0b;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      margin: 1rem 0;
+      font-size: 0.85rem;
+    }
+
+    .success-badge {
+      background: #0b2e1f;
+      border: 1px solid #2e7d5e;
+      color: #9effcf;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .separator {
+      text-align: center;
+      margin: 1rem 0 0.5rem;
+      font-size: 0.8rem;
+      color: #5c6a82;
+    }
+
+    .footer-note {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6c7a91;
+      border-top: 1px solid #1f2532;
+      padding-top: 1.8rem;
+    }
+
+    hr {
+      border-color: #242832;
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 900px) {
+      .methods-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      body {
+        padding: 1rem;
+      }
+      .container {
+        padding: 1.2rem;
+      }
+    }
+
+    .warning-note {
+      background: #2c241a;
+      border-left: 4px solid #e06c00;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      margin: 1rem 0;
+    }
+
+    .env-table {
+      background: #06090f;
+      border-radius: 0.8rem;
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+      border: 1px solid #2a2f3c;
+      margin: 0.8rem 0;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-section">
+      <h1>🚀 Déploiement rapide sur OpenShift</h1>
+      <div class="badge">Deux méthodes : via Dockerfile · via Conteneur (image externe ou OCR)</div>
+    </div>
+    <div class="info-pill">
+      📦 OpenShift Developer Perspective · Topology / +Import
+    </div>
+  </div>
+
+  <!-- GRILLE DES DEUX MÉTHODES -->
+  <div class="methods-grid">
+    
+    <!-- MÉTHODE 4 : DOCKERFILE -->
+    <div class="method-card">
+      <div class="method-title">
+        <span class="method-num">4</span>
+        <span class="method-icon">🐳</span>
+        <span style="background: linear-gradient(120deg,#e2e8f0,#b9cdff); background-clip:text; -webkit-background-clip:text; color:transparent;">Dockerfile</span>
+      </div>
+      <div class="desc-text" style="margin-bottom: 1rem; color:#b9ccf0;">
+        Import d’une application depuis Git en utilisant un Dockerfile présent dans le dépôt.
+      </div>
+      
+      <ul class="step-list">
+        <li>Cliquez sur l'icône <strong class="inline-code">+</strong> → <strong>Import from Git</strong></li>
+        <li>URL du dépôt : <span class="inline-code">https://repo-dev.efi-academy.com/solutions/kubernetes/nodeapp.git</span></li>
+        <li>Type Git : <strong>GitLab</strong></li>
+        <li><strong>Import strategy</strong> : sélectionnez <span class="inline-code">Dockerfile</span>, chemin du Dockerfile : <span class="inline-code">Dockerfile</span></li>
+      </ul>
+
+      <div class="code-block">
+        <pre>📂 Dépôt Git
+   ├── Dockerfile
+   ├── server.js
+   └── package.json</pre>
+      </div>
+
+      <ul class="step-list">
+        <li><strong>Application</strong> : “Créer une application” → nom : <span class="inline-code">mynode-app</span></li>
+        <li>Nom du composant : <span class="inline-code">node-frontend</span></li>
+        <li><strong>Option Build</strong> : sélectionnez <span class="inline-code">BuildConfig</span></li>
+        <li><strong>Deploy → Type de ressource</strong> : <span class="inline-code">Deployment</span></li>
+        <li>Cliquez sur <strong>«Afficher les options de déploiement avancé»</strong> pour configurer :</li>
+      </ul>
+
+      <div class="env-table">
+        🔧 <strong>Paramètres avancés</strong><br>
+        • Variables d’environnement : (à définir selon besoin)<br>
+        • <strong>Port cible</strong> : <span class="inline-code">3000</span><br>
+        • ✅ <strong>Cocher «Créer itinéraire»</strong> (Route automatique)
+      </div>
+
+      <div class="note">
+        💡 Le BuildConfig généré utilisera le Dockerfile du dépôt pour construire l’image. L’itinéraire (route) sera automatiquement créé et exposera l’application sur le port 3000.
+      </div>
+    </div>
+
+    <!-- MÉTHODE 5 : CONTENEUR (IMAGE EXTERNE OU OCR) -->
+    <div class="method-card">
+      <div class="method-title">
+        <span class="method-num">5</span>
+        <span class="method-icon">📦</span>
+        <span style="background: linear-gradient(120deg,#e2e8f0,#b9cdff); background-clip:text; -webkit-background-clip:text; color:transparent;">Conteneur</span>
+      </div>
+      <div class="desc-text" style="margin-bottom: 1rem; color:#b9ccf0;">
+        Déployer directement une image conteneur (externe ou depuis l’OCR / ImageStream).
+      </div>
+
+      <ul class="step-list">
+        <li>Cliquez sur l'icône <strong class="inline-code">+</strong> → <strong>Image conteneur</strong></li>
+        <li>Choix de l’image : deux possibilités :</li>
+      </ul>
+
+      <div style="margin-left: 1rem; margin-bottom: 0.8rem;">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+          <div><span class="inline-code">📌 Image externe</span><br> ex: <span class="inline-code">quay.io/nginx/nginx-unprivileged</span></div>
+          <div><span class="inline-code">🏷️ Balise de flux d'image</span><br> (ImageStream depuis OCR interne)</div>
+        </div>
+      </div>
+
+      <ul class="step-list">
+        <li><strong>Application</strong> : “Créer une application” → nom : <span class="inline-code">mynode-app</span> (ou nouvelle app)</li>
+        <li>Nom du composant : <span class="inline-code">node-frontend</span></li>
+        <li><strong>Option Build</strong> : <span class="inline-code">BuildConfig</span> (si vous souhaitez associer un build, mais pour une image pré-existante ce paramètre reste cohérent)</li>
+        <li><strong>Deploy → Type de ressource</strong> : <span class="inline-code">Deployment</span></li>
+        <li><strong>Options avancées</strong> : cliquez sur «Afficher les options de déploiement avancé»</li>
+      </ul>
+
+      <div class="env-table">
+        ⚙️ <strong>Configuration avancée</strong><br>
+        • Variables d’environnement personnalisables<br>
+        • <strong>Port cible</strong> : <span class="inline-code">8080</span> (pour nginx, ou adapter à l’image utilisée)<br>
+        • ✅ <strong>Cocher «Créer itinéraire»</strong> → exposition automatique
+      </div>
+
+      <div class="note">
+        🔄 <strong>Registre interne OCR</strong> : si vous choisissez une balise de flux d'image, vous pouvez sélectionner une ImageStream existante dans votre projet (ex: <span class="inline-code">node-img-strm:v1.0.0</span>) et OpenShift déploiera l’image directement depuis le registre interne <span class="inline-code">image-registry.openshift-image-registry.svc:5000</span>.
+      </div>
+      <div class="warning-note">
+        ⚠️ Pour une image externe (quay.io), assurez-vous qu’elle est accessible publiquement ou prévoyez un secret pull si besoin.
+      </div>
+    </div>
+  </div>
+
+  <!-- RAPPEL COMPLÉMENTAIRE : DOCKERFILE vs CONTENEUR -->
+  <div class="step-card" style="background: #0c0f16; border-radius: 1.5rem; padding: 1.5rem; margin-top: 0.5rem;">
+    <div class="step-title" style="margin-bottom: 0.8rem;">
+      <span class="step-num">📌</span>
+      <span class="step-header-text">Comparaison rapide & points clés</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between;">
+      <div style="flex: 1; min-width: 200px;">
+        <div style="font-weight: bold; color: #7aa9ff;">🐳 Déploiement via Dockerfile</div>
+        <ul style="margin-left: 1.2rem; margin-top: 0.5rem; color: #cdd9f4;">
+          <li>Nécessite un Dockerfile dans le dépôt Git</li>
+          <li>OpenShift lit le Dockerfile et construit l’image automatiquement</li>
+          <li>Génère BuildConfig, ImageStream, Deployment & Service</li>
+          <li>Idéal quand vous maîtrisez déjà le processus Docker</li>
+        </ul>
+      </div>
+      <div style="flex: 1; min-width: 200px;">
+        <div style="font-weight: bold; color: #7aa9ff;">📦 Déploiement via Conteneur</div>
+        <ul style="margin-left: 1.2rem; margin-top: 0.5rem; color: #cdd9f4;">
+          <li>Utilise une image existante (Docker Hub, Quay, OCR…)</li>
+          <li>Pas de compilation nécessaire, déploiement immédiat</li>
+          <li>Adapté aux images pré-construites ou fournies par l’équipe</li>
+          <li>Possibilité d’utiliser une ImageStream (OCR) : versioning intégré</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DÉTAILS SUPPLÉMENTAIRES SUR LES ITINÉRAIRES ET PORTS -->
+  <div class="step-card" style="background: #0a0d14; margin-top: 0.3rem;">
+    <div class="note">
+      💡 Si l’itinéraire n’est pas créé automatiquement, vous pouvez en créer un manuellement via <span class="inline-code">Mise en réseau → Itinéraire</span> après le déploiement.
+    </div>
+  </div>
+
+  <!-- FLUX VISUEL SCHÉMATIQUE -->
+  <div class="step-card">
+    <div class="step-title">
+      <span class="step-num">🔄</span>
+      <span class="step-header-text">Récapitulatif des ressources générées (selon méthode)</span>
+    </div>
+    <div class="diagram" style="background:#06090f; border-radius:1rem; padding:1rem; font-family:monospace; font-size:0.8rem;">
+      <strong>🟢 Déploiement Dockerfile :</strong><br>
+      Git (nodeapp.git + Dockerfile) → BuildConfig → ImageStream + Build → Image tag → Deployment (port 3000) → Service → Route (HTTP/HTTPS)<br><br>
+      <strong>🔵 Déploiement Conteneur :</strong><br>
+      Image externe (quay.io/nginx/nginx-unprivileged) OU ImageStream (OCR) → Deployment (port 8080) → Service → Route
+    </div>
+  </div>
+
+  <div class="footer-note">
+    ✨ OpenShift Developer Perspective simplifie l’import d’applications via l’icône <strong>«+»</strong>.<br>
+    Méthode Dockerfile : construction personnalisée à partir du code source. Méthode Conteneur : déploiement rapide d’images pré-construites.<br>
+    <strong>Namespace</strong> par défaut : ajustez selon vos besoins (arezki-guezout-dev). Le registre interne OCR est <span class="inline-code">image-registry.openshift-image-registry.svc:5000</span>.
+  </div>
+</div>
+</body>
+</html>
