@@ -6,6 +6,6 @@ RUN a2enmod ssl
 RUN sed -i "s|SSLCertificateFile.*|SSLCertificateFile      /etc/apache2/cert/cours-oc.crt|" /etc/apache2/sites-available/default-ssl.conf
 RUN sed -i "s|SSLCertificateKeyFile.*|SSLCertificateKeyFile      /etc/apache2/cert/cours-oc.key|" /etc/apache2/sites-available/default-ssl.conf
 RUN a2ensite default-ssl.conf
-RUN systemctl restart apache2
+RUN service apache2 restart
 EXPOSE 8080
 CMD ['apachectl', '-D', 'foreground']
