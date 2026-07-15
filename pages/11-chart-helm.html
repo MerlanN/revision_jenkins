@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - Charts Helm</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.helm {
+            border-left-color: #ffa657;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-list {
+            counter-reset: step;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .step-list li {
+            counter-increment: step;
+            padding: 0.6rem 1rem;
+            margin-bottom: 0.5rem;
+            background: #0d1117;
+            border-radius: 6px;
+            border-left: 3px solid #58a6ff;
+            padding-left: 3.5rem;
+            position: relative;
+        }
+
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0.8rem;
+            top: 0.6rem;
+            background: #58a6ff;
+            color: #0d1117;
+            font-weight: 700;
+            font-size: 0.8rem;
+            width: 1.8rem;
+            height: 1.8rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+
+        .cmd-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem 1.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .cmd-grid .cmd-item {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            padding: 0.2rem 0;
+        }
+
+        .cmd-grid .cmd-item .cmd-label {
+            color: #8b949e;
+            font-size: 0.8rem;
+            min-width: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; Charts Helm</h1>
+            <span class="badge">Gestionnaire de paquets</span>
+            <div class="subtitle">Création, personnalisation et déploiement d'applications avec Helm</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 20 : CHARTS HELM -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">20</span> Charts Helm</h2>
+
+            <div class="highlight-box helm">
+                <strong>🎯 Objectif :</strong> Créer, configurer et déployer une application Nginx via un chart Helm en utilisant le fichier <code>values.yaml</code> pour la personnalisation.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- CRÉATION DU CHART -->
+            <!-- ============================================================ -->
+            <h3>📦 Création d'un Chart Helm</h3>
+
+            <ul>
+                <li>
+                    Créez la structure d'un chart Helm&nbsp;:
+                    <span class="cmd">helm create &lt;chart_name&gt;</span>
+                </li>
+                <li>
+                    La personnalisation / configuration de vos objets se fera au travers du fichier <strong>values.yaml</strong>
+                </li>
+                <li>
+                    Dans les manifestes YAML, la fonction <strong>nindent x</strong> demande de créer une indentation de <strong>x</strong> caractères.
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- CONFIGURATION -->
+            <!-- ============================================================ -->
+            <h3>⚙️ Configuration du chart pour Nginx</h3>
+
+            <div class="highlight-box info">
+                <strong>📝 Modifications à apporter dans <code>values.yaml</code> :</strong>
+            </div>
+
+            <ol class="step-list">
+                <li>
+                    <strong>image.repository</strong> : Donnez le nom de l'image <code>nginx</code>
+                </li>
+                <li>
+                    <strong>image.tag</strong> : Donnez le tag <code>latest</code>
+                </li>
+                <li>
+                    <strong>serviceAccount.create</strong> : Désactivez le compte de service <code>false</code>
+                </li>
+                <li>
+                    <strong>service.type</strong> : Changez le type de service en <code>NodePort</code>
+                </li>
+                <li>
+                    Dans <strong>Chart.yaml</strong>, modifiez&nbsp;:
+                    <ul style="margin-top:0.2rem;">
+                        <li><code>version</code> → <code>0.1.1</code></li>
+                        <li><code>appVersion</code> → <code>version2</code></li>
+                    </ul>
+                </li>
+            </ol>
+
+            <div class="highlight-box success">
+                <strong>🚀 Mise à jour du chart :</strong>
+                <span class="cmd" style="display:inline-block; margin-top:0.3rem;">helm upgrade &lt;release_name&gt; &lt;chart_folder&gt;</span>
+                <span style="display:block; font-size:0.85rem; color:#8b949e; margin-top:0.2rem;">
+                    Accédez depuis un navigateur à votre application à l'URL <code>@IP_MASTER:NODE_PORT</code>
+                </span>
+            </div>
+
+            <ul>
+                <li>
+                    Consultez l'historique des MAJ&nbsp;:
+                    <span class="cmd">helm history &lt;release_name&gt;</span>
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- INGRESS -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🌐 Configuration d'un Ingress</h3>
+
+                <div class="highlight-box helm">
+                    <strong>📝 Modifications à apporter dans <code>values.yaml</code> pour l'Ingress :</strong>
+                </div>
+
+                <ol class="step-list">
+                    <li>
+                        <strong>ingress.enabled</strong> : Activez l'Ingress <code>true</code>
+                    </li>
+                    <li>
+                        <strong>ingress.className</strong> : Spécifiez le controller à utiliser <code>nginx</code>
+                    </li>
+                    <li>
+                        <strong>ingress.hosts.host</strong> : Donnez un nom de domaine à votre application <code>logwire.lan</code>
+                    </li>
+                    <li>
+                        <strong>resources</strong> : Activez les resources (supprimez les accolades <code>{}</code>) et décommentez les directives <strong>limits</strong> et <strong>requests</strong>
+                    </li>
+                    <li>
+                        Ajoutez votre URL au fichier <strong>/etc/hosts</strong>&nbsp;:
+                        <div class="block" style="margin:0.3rem 0;">
+                            <span class="label">hosts</span>
+                            @IP_MASTER  logwire.lan
+                        </div>
+                    </li>
+                </ol>
+
+                <ul>
+                    <li>
+                        Mettez à jour votre chart Helm&nbsp;:
+                        <span class="cmd">helm upgrade &lt;release_name&gt; &lt;chart_folder&gt;</span>
+                    </li>
+                    <li>
+                        Accédez depuis votre navigateur via l'URL&nbsp;:
+                        <span style="display:block; font-size:1.1rem; color:#58a6ff; margin-top:0.3rem;">
+                            🌐 <code>http://logwire.lan</code>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- ROLLBACK -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>⏪ Rollback</h3>
+
+                <ul>
+                    <li>
+                        Pour faire un rollback vers une révision précédente&nbsp;:
+                        <span class="cmd">helm rollback &lt;release_name&gt; &lt;revision_number&gt;</span>
+                    </li>
+                    <li>
+                        Consultez l'historique pour connaître le numéro de révision&nbsp;:
+                        <span class="cmd">helm history &lt;release_name&gt;</span>
+                    </li>
+                </ul>
+
+                <div class="highlight-box warning">
+                    <strong>💡 Astuce :</strong> Le rollback permet de revenir à une version antérieure de votre application en cas de problème après une mise à jour.
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMMANDES UTILES -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔧 Commandes Helm utiles</h3>
+
+                <div class="cmd-grid">
+                    <div class="cmd-item">
+                        <span class="cmd-label">Lint</span>
+                        <span class="cmd">helm lint &lt;chart_folder&gt;</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-label">Template</span>
+                        <span class="cmd">helm template nginx_name &lt;chart_folder&gt;</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-label">Dry-run</span>
+                        <span class="cmd">helm install &lt;release_name&gt; &lt;chart_folder&gt; --dry-run</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-label">Uninstall</span>
+                        <span class="cmd">helm uninstall &lt;release_name&gt;</span>
+                    </div>
+                </div>
+
+                <div class="block" style="font-size:0.85rem;">
+                    <span class="label">helm</span>
+                    <span style="color:#58a6ff;"># Syntaxe check du chart</span><br />
+                    helm lint mychart/<br /><br />
+
+                    <span style="color:#58a6ff;"># Générer le manifeste statique</span><br />
+                    helm template nginx mychart/<br /><br />
+
+                    <span style="color:#58a6ff;"># Tester l'installation sans appliquer</span><br />
+                    helm install myapp mychart/ --dry-run<br /><br />
+
+                    <span style="color:#58a6ff;"># Supprimer une release</span><br />
+                    helm uninstall myapp
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- RÉSUMÉ -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📘 Résumé</h3>
+
+                <div class="two-col">
+                    <div class="col">
+                        <div class="col-title">📦 Structure d'un Chart</div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li><strong>Chart.yaml</strong> &mdash; Métadonnées (version, appVersion, description)</li>
+                            <li><strong>values.yaml</strong> &mdash; Valeurs de configuration par défaut</li>
+                            <li><strong>templates/</strong> &mdash; Manifests Kubernetes avec Go templates</li>
+                            <li><strong>templates/_helpers.tpl</strong> &mdash; Fonctions d'aide</li>
+                        </ul>
+                    </div>
+                    <div class="col">
+                        <div class="col-title">⚡ Commandes clés</div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li><code>helm create</code> &mdash; Créer un chart</li>
+                            <li><code>helm install</code> &mdash; Installer une release</li>
+                            <li><code>helm upgrade</code> &mdash; Mettre à jour une release</li>
+                            <li><code>helm rollback</code> &mdash; Revenir à une version</li>
+                            <li><code>helm uninstall</code> &mdash; Supprimer une release</li>
+                            <li><code>helm lint</code> &mdash; Vérifier la syntaxe</li>
+                            <li><code>helm template</code> &mdash; Générer les manifestes</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="highlight-box info">
+                    <strong>📘 Concepts Helm :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>Chart</strong> &mdash; Collection de manifestes Kubernetes</li>
+                        <li><strong>Release</strong> &mdash; Instance d'un chart installé</li>
+                        <li><strong>Repository</strong> &mdash; Dépôt de charts (ex: stable, ingress-nginx)</li>
+                        <li><strong>values.yaml</strong> &mdash; Fichier de configuration paramétrable</li>
+                        <li><strong>templates</strong> &mdash; Manifests avec variables Go ({{ .Values.key }})</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
