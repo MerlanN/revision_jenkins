@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - StatefulSet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.stateful {
+            border-left-color: #ffa657;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+
+        .step-list {
+            counter-reset: step;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .step-list li {
+            counter-increment: step;
+            padding: 0.6rem 1rem;
+            margin-bottom: 0.5rem;
+            background: #0d1117;
+            border-radius: 6px;
+            border-left: 3px solid #58a6ff;
+            padding-left: 3.5rem;
+            position: relative;
+        }
+
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0.8rem;
+            top: 0.6rem;
+            background: #58a6ff;
+            color: #0d1117;
+            font-weight: 700;
+            font-size: 0.8rem;
+            width: 1.8rem;
+            height: 1.8rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; StatefulSet</h1>
+            <span class="badge">Applications avec état</span>
+            <div class="subtitle">Déploiement d'une application API avec base de données MySQL</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 24 : STATEFULSET -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">24</span> StatefulSet</h2>
+
+            <div class="highlight-box stateful">
+                <strong>🎯 Objectif :</strong> Déployer une application avec état (StatefulSet) comprenant une API Employee et une base de données MySQL avec persistance des données via PV/PVC.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- DEPLOYMENT API -->
+            <!-- ============================================================ -->
+            <h3>🚀 Déploiement de l'API Employee</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">apps/v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Deployment</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">employee-api</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">replicas:</span> <span class="yaml-number">1</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">selector:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">matchLabels:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">employee-api</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">template:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">labels:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">employee-api</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">initContainers:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">wait-for-mysql</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">image:</span> <span class="yaml-string">busybox</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">command:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">sh</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">-c</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">|</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-string">until nc -z mysql 3306; do</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-string">echo "waiting for mysql"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-string">sleep 2</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-string">done</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">containers:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">api</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">image:</span> <span class="yaml-string">arezkiguezout/employee-image-api-free:latest</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">ports:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">containerPort:</span> <span class="yaml-number">8000</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">envFrom:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">configMapRef:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-cm</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">env:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">DB_NAME</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">valueFrom:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">secretKeyRef:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-secret</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">key:</span> <span class="yaml-string">MYSQL_DATABASE</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">DB_USER</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">valueFrom:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">secretKeyRef:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-secret</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">key:</span> <span class="yaml-string">MYSQL_USER</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">DB_PASSWORD</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">valueFrom:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">secretKeyRef:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-secret</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">key:</span> <span class="yaml-string">MYSQL_PASSWORD</span><br />
+                <span class="yaml-key">---</span><br />
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Service</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">employee-api</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">type:</span> <span class="yaml-string">NodePort</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">selector:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">employee-api</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">ports:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">port:</span> <span class="yaml-number">8000</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">targetPort:</span> <span class="yaml-number">8000</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">nodePort:</span> <span class="yaml-number">30007</span>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- PV / PVC -->
+            <!-- ============================================================ -->
+            <h3>💾 PV / PVC pour MySQL</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">PersistentVolume</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-pv</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">capacity:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">storage:</span> <span class="yaml-number">1Gi</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">accessModes:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">ReadWriteOnce</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">hostPath:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">path:</span> <span class="yaml-string">/data/mysql</span><br />
+                <span class="yaml-key">---</span><br />
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">PersistentVolumeClaim</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-pvc</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">accessModes:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">ReadWriteOnce</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">volumeName:</span> <span class="yaml-string">mysql-pv</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">resources:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">requests:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">storage:</span> <span class="yaml-number">1Gi</span>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- SECRET & CONFIGMAP -->
+            <!-- ============================================================ -->
+            <h3>🔐 Secret &amp; ConfigMap</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Secret</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-secret</span><br />
+                <span class="yaml-key">type:</span> <span class="yaml-string">Opaque</span><br />
+                <span class="yaml-key">stringData:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">MYSQL_DATABASE:</span> <span class="yaml-string">employees_db</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">MYSQL_USER:</span> <span class="yaml-string">employee_user</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">MYSQL_PASSWORD:</span> <span class="yaml-string">employee_user</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">MYSQL_ROOT_PASSWORD:</span> <span class="yaml-string">admin-root</span><br />
+                <span class="yaml-key">---</span><br />
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">ConfigMap</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-cm</span><br />
+                <span class="yaml-key">data:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">HOST:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">PORT:</span> <span class="yaml-string">"3306"</span>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- STATEFULSET -->
+            <!-- ============================================================ -->
+            <h3>📦 StatefulSet MySQL</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">apps/v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">StatefulSet</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">serviceName:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">replicas:</span> <span class="yaml-number">1</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">selector:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">matchLabels:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">template:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">labels:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">containers:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">image:</span> <span class="yaml-string">mysql:8.0</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">ports:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">containerPort:</span> <span class="yaml-number">3306</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">envFrom:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">secretRef:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql-secret</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">volumeMounts:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">data</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">mountPath:</span> <span class="yaml-string">/var/lib/mysql</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">volumes:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">data</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">persistentVolumeClaim:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">claimName:</span> <span class="yaml-string">mysql-pvc</span><br />
+                <span class="yaml-key">---</span><br />
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Service</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">mysql</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">clusterIP:</span> <span class="yaml-string">None</span> <span class="yaml-comment"># headless pour StatefulSet</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">selector:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">app:</span> <span class="yaml-string">mysql</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">ports:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">port:</span> <span class="yaml-number">3306</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">targetPort:</span> <span class="yaml-number">3306</span>
+            </div>
+
+            <div class="highlight-box stateful">
+                <strong>📌 Particularité du StatefulSet :</strong>
+                <ul style="margin-top:0.3rem;">
+                    <li><strong>Service Headless</strong> (<code>clusterIP: None</code>) &mdash; Permet un accès direct aux pods via leur nom DNS</li>
+                    <li><strong>Ordre de démarrage garanti</strong> &mdash; Les pods sont créés dans l'ordre (mysql-0, mysql-1, ...)</li>
+                    <li><strong>Identité persistante</strong> &mdash; Chaque pod conserve son nom et son storage même après un redémarrage</li>
+                    <li><strong>PV/PVC lié</strong> &mdash; Chaque réplica peut avoir son propre volume persistant</li>
+                </ul>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- DÉPLOIEMENT ET TEST -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>⚡ Déploiement et test</h3>
+
+                <ol class="step-list">
+                    <li>
+                        Lancez tous vos manifests&nbsp;:
+                        <span class="cmd">kubectl apply -f .</span>
+                    </li>
+                    <li>
+                        Attendez quelques minutes car le déploiement doit se relancer quelques fois (pour attendre MySQL)
+                    </li>
+                    <li>
+                        Vérifiez l'état des pods&nbsp;:
+                        <span class="cmd">kubectl get pods</span>
+                    </li>
+                    <li>
+                        Vérifiez l'état du StatefulSet&nbsp;:
+                        <span class="cmd">kubectl get statefulset</span>
+                    </li>
+                    <li>
+                        Accédez à l'API via l'URL&nbsp;:
+                        <span style="display:block; font-size:1.1rem; color:#58a6ff; margin-top:0.3rem;">
+                            🌐 <code>http://192.168.122.182:30007/docs</code>
+                        </span>
+                        <span style="display:block; font-size:0.85rem; color:#8b949e;">
+                            Remplacez <code>192.168.122.182</code> par l'IP de votre nœud master.
+                        </span>
+                    </li>
+                </ol>
+
+                <div class="highlight-box success">
+                    <strong>✅ Résultat :</strong> L'API Employee est accessible via la documentation Swagger à l'URL <code>/docs</code>. Les données sont persistées dans le volume <code>/data/mysql</code> du nœud worker.
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMMANDES DE VÉRIFICATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section
