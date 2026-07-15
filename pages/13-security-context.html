@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - Security Context</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.security {
+            border-left-color: #f85149;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .error-box {
+            background: #1c2333;
+            border-left: 4px solid #f85149;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .error-box strong {
+            color: #f85149;
+        }
+
+        .error-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; Security Context</h1>
+            <span class="badge">Sécurité</span>
+            <div class="subtitle">Restreindre les privilèges des conteneurs pour une meilleure sécurité</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 22 : SECURITY CONTEXT -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">22</span> Security Context</h2>
+
+            <div class="highlight-box security">
+                <strong>🎯 Objectif :</strong> Appliquer des restrictions de sécurité aux conteneurs pour limiter les privilèges et réduire la surface d'attaque.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- INTERDIRE LE COMPTE ROOT -->
+            <!-- ============================================================ -->
+            <h3>🚫 Interdire le compte ROOT</h3>
+
+            <p>Manifeste du pod :</p>
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Pod</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">labels:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">type:</span> <span class="yaml-string">web</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">nginx</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">containers:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">name:</span> <span class="yaml-string">nginx</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">image:</span> <span class="yaml-string">nginx</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">securityContext:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">runAsNonRoot:</span> <span class="yaml-bool">true</span>
+            </div>
+
+            <ul>
+                <li>
+                    Lancez votre pod&nbsp;:
+                    <span class="cmd">kubectl apply -f nginx.yaml</span>
+                </li>
+                <li>
+                    Une fois que l'erreur apparait dans la sortie de <span class="cmd">kubectl get pod</span>
+                </li>
+                <li>
+                    Affichez les événements du pod&nbsp;:
+                    <span class="cmd">kubectl describe pod nginx</span>
+                </li>
+            </ul>
+
+            <div class="error-box">
+                <strong>❌ Erreur :</strong>
+                <div style="font-family: 'JetBrains Mono', monospace; font-size:0.85rem; margin-top:0.3rem; color:#f85149;">
+                    Error: container has runAsNonRoot and image will run as root
+                </div>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>💡 Explication :</strong> L'option <code>runAsNonRoot: true</code> empêche le conteneur de s'exécuter en tant que <strong>root</strong>. L'image Nginx étant configurée pour s'exécuter avec l'utilisateur root par défaut, le pod ne peut pas démarrer.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- INTERDIRE PORTS PRIVILÉGIÉS -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔌 Interdire l'utilisation des ports privilégiés (&lt; 1024)</h3>
+
+                <p>Modifiez le <code>securityContext</code> comme ceci :</p>
+                <div class="block">
+                    <span class="label">YAML</span>
+                    <span class="yaml-key">securityContext:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">capabilities:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">drop:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-string">NET_BIND_SERVICE</span>
+                </div>
+
+                <ul>
+                    <li>
+                        Lancez votre manifeste&nbsp;:
+                        <span class="cmd">kubectl apply -f nginx.yaml</span>
+                    </li>
+                    <li>
+                        Attendez que le pod soit dans l'état <strong>CrashLoopBackOff</strong>
+                    </li>
+                    <li>
+                        Consultez les logs&nbsp;:
+                        <span class="cmd">kubectl logs nginx</span>
+                    </li>
+                </ul>
+
+                <div class="error-box">
+                    <strong>❌ Erreur :</strong>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size:0.85rem; margin-top:0.3rem; color:#f85149;">
+                        [emerg] bind() to 0.0.0.0:80 failed (13: Permission denied)
+                    </div>
+                </div>
+
+                <div class="highlight-box warning">
+                    <strong>💡 Explication :</strong> La capacité <code>NET_BIND_SERVICE</code> permet au conteneur de se lier sur des ports privilégiés (&lt; 1024). En la supprimant avec <code>drop: [NET_BIND_SERVICE]</code>, le conteneur ne peut plus utiliser le port <strong>80</strong> (il faudrait utiliser un port &gt; 1024 comme le port <strong>8080</strong>).
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- SYSTÈME DE FICHIER EN LECTURE SEULE -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📁 Système de fichier en lecture seule</h3>
+
+                <p>Modifiez le <code>securityContext</code> comme ceci :</p>
+                <div class="block">
+                    <span class="label">YAML</span>
+                    <span class="yaml-key">securityContext:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">readOnlyRootFilesystem:</span> <span class="yaml-bool">true</span>
+                </div>
+
+                <ul>
+                    <li>
+                        Lancez votre manifeste&nbsp;:
+                        <span class="cmd">kubectl apply -f nginx.yaml</span>
+                    </li>
+                    <li>
+                        Attendez que le pod soit dans l'état <strong>CrashLoopBackOff</strong>
+                    </li>
+                    <li>
+                        Consultez les logs&nbsp;:
+                        <span class="cmd">kubectl logs nginx</span>
+                    </li>
+                </ul>
+
+                <div class="error-box">
+                    <strong>❌ Erreur :</strong>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size:0.85rem; margin-top:0.3rem; color:#f85149;">
+                        [emerg] mkdir() "/var/cache/nginx/client_temp" failed (30: Read-only file system)
+                    </div>
+                </div>
+
+                <div class="highlight-box warning">
+                    <strong>💡 Explication :</strong> L'option <code>readOnlyRootFilesystem: true</code> rend le système de fichiers root du conteneur en <strong>lecture seule</strong>. Nginx tente de créer des fichiers temporaires dans <code>/var/cache/nginx/client_temp</code> mais n'y parvient pas car le système est en lecture seule.
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- SOLUTIONS -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔧 Solutions</h3>
+
+                <div class="two-col">
+                    <div class="col">
+                        <div class="col-title">Pour <code>runAsNonRoot</code></div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li>Utiliser une image qui s'exécute avec un utilisateur non-root</li>
+                            <li>Spécifier explicitement un <code>runAsUser</code> (ex: <code>runAsUser: 1000</code>)</li>
+                        </ul>
+                    </div>
+                    <div class="col">
+                        <div class="col-title">Pour <code>readOnlyRootFilesystem</code></div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li>Monter un volume <code>emptyDir</code> pour les fichiers temporaires</li>
+                            <li>Configurer Nginx pour utiliser un autre répertoire (ex: <code>/tmp</code>)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="highlight-box info">
+                    <strong>📘 Bonnes pratiques :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li>Toujours utiliser <strong>runAsNonRoot: true</strong> pour éviter les privilèges root</li>
+                        <li>Utiliser <strong>readOnlyRootFilesystem: true</strong> pour empêcher les modifications malveillantes</li>
+                        <li>Ne pas utiliser <strong>NET_BIND_SERVICE</strong> si vous n'utilisez pas de ports &lt; 1024</li>
+                        <li>Monter des <strong>volumes</strong> pour les données persistantes</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMMANDES DE VÉRIFICATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔧 Commandes de vérification</h3>
+
+                <div class="block" style="font-size:0.85rem;">
+                    <span class="label">kubectl</span>
+                    <span style="color:#58a6ff;"># Voir l'état du pod</span><br />
+                    kubectl get pod<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les événements (détail des erreurs)</span><br />
+                    kubectl describe pod nginx<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les logs du conteneur</span><br />
+                    kubectl logs nginx<br /><br />
+
+                    <span style="color:#58a6ff;"># Supprimer le pod</span><br />
+                    kubectl delete pod nginx
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- RÉSUMÉ -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📘 Résumé</h3>
+
+                <div class="highlight-box security">
+                    <strong>Paramètres de sécurité disponibles :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>runAsNonRoot</strong> &mdash; Empêche l'exécution en tant que root</li>
+                        <li><strong>runAsUser</strong> &mdash; Spécifie l'UID utilisé</li>
+                        <li><strong>runAsGroup</strong> &mdash; Spécifie le GID utilisé</li>
+                        <li><strong>readOnlyRootFilesystem</strong> &mdash; Système de fichiers root en lecture seule</li>
+                        <li><strong>capabilities.add/drop</strong> &mdash; Ajouter ou supprimer des capacités Linux</li>
+                        <li><strong>privileged</strong> &mdash; Exécuter le conteneur en mode privilégié (à éviter !)</li>
+                    </ul>
+                    <strong style="display:block; margin-top:0.5rem;">Principe de sécurité :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>Least Privilege</strong> &mdash; Donner le minimum de droits nécessaires</li>
+                        <li><strong>Defense in Depth</strong> &mdash; Multiplier les couches de sécurité</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
