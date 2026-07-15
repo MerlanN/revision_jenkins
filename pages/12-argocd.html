@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - ArgoCD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.argocd {
+            border-left-color: #ffa657;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 0.8rem 0 1.2rem 0;
+            border-radius: 8px;
+            border: 1px solid #21262d;
+        }
+
+        .table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            background: #0d1117;
+        }
+
+        .table-wrap th {
+            background: #1c2333;
+            color: #58a6ff;
+            text-align: left;
+            padding: 0.6rem 1rem;
+            border-bottom: 2px solid #21262d;
+            font-weight: 600;
+        }
+
+        .table-wrap td {
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #21262d;
+            color: #c9d1d9;
+        }
+
+        .table-wrap tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-wrap .highlight-row td {
+            background: #1c2333;
+        }
+
+        .step-list {
+            counter-reset: step;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .step-list li {
+            counter-increment: step;
+            padding: 0.6rem 1rem;
+            margin-bottom: 0.5rem;
+            background: #0d1117;
+            border-radius: 6px;
+            border-left: 3px solid #ffa657;
+            padding-left: 3.5rem;
+            position: relative;
+        }
+
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0.8rem;
+            top: 0.6rem;
+            background: #ffa657;
+            color: #0d1117;
+            font-weight: 700;
+            font-size: 0.8rem;
+            width: 1.8rem;
+            height: 1.8rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step-list li .cmd {
+            display: inline-block;
+            margin-top: 0.2rem;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+
+        .token-box {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin: 0.5rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #58a6ff;
+            word-break: break-all;
+            border-left: 4px solid #7ee787;
+        }
+
+        .warning-box {
+            background: #1c2333;
+            border-left: 4px solid #d29922;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .warning-box strong {
+            color: #f0f6fc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; ArgoCD</h1>
+            <span class="badge">GitOps</span>
+            <div class="subtitle">Déploiement continu et GitOps avec ArgoCD</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 21 : ARGOCD -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">21</span> ArgoCD</h2>
+
+            <div class="highlight-box argocd">
+                <strong>🎯 Objectif :</strong> Installer et configurer ArgoCD pour le déploiement continu basé sur GitOps, avec synchronisation automatique ou manuelle des applications.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- INSTALLATION -->
+            <!-- ============================================================ -->
+            <h3>📦 Installation d'ArgoCD</h3>
+
+            <ol class="step-list">
+                <li>
+                    Créez un namespace <strong>argocd</strong>&nbsp;:
+                    <span class="cmd">kubectl create namespace argocd</span>
+                </li>
+                <li>
+                    Installez ArgoCD depuis son manifeste&nbsp;:
+                    <span class="cmd">kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml</span>
+                </li>
+            </ol>
+
+            <!-- ============================================================ -->
+            <!-- CONFIGURATION SERVICE -->
+            <!-- ============================================================ -->
+            <h3>🔧 Configuration du service en NodePort</h3>
+
+            <ul>
+                <li>
+                    Récupérez la liste des services ArgoCD&nbsp;:
+                    <span class="cmd">kubectl get svc -n argocd</span>
+                </li>
+                <li>
+                    Remarquez que le service <strong>argocd-server</strong> est de type <strong>ClusterIP</strong>
+                </li>
+                <li>
+                    Transformez-le en type <strong>NodePort</strong>&nbsp;:
+                    <span class="cmd">kubectl edit svc argocd-server -n argocd</span>
+                </li>
+                <li>
+                    Modifiez le <strong>type</strong> de <code>ClusterIP</code> en <code>NodePort</code>
+                </li>
+                <li>
+                    Récupérez le nodePort associé aux ports <strong>http</strong> et <strong>https</strong>&nbsp;:
+                    <span class="cmd">kubectl get svc -n argocd</span>
+                </li>
+            </ul>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NAME</th>
+                            <th>TYPE</th>
+                            <th>CLUSTER-IP</th>
+                            <th>EXTERNAL-IP</th>
+                            <th>PORT(S)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>argocd-applicationset-controller</td>
+                            <td>ClusterIP</td>
+                            <td>10.104.67.12</td>
+                            <td>&lt;none&gt;</td>
+                            <td>7000/TCP</td>
+                        </tr>
+                        <tr>
+                            <td>argocd-dex-server</td>
+                            <td>ClusterIP</td>
+                            <td>10.105.89.34</td>
+                            <td>&lt;none&gt;</td>
+                            <td>5556/TCP</td>
+                        </tr>
+                        <tr>
+                            <td>argocd-redis</td>
+                            <td>ClusterIP</td>
+                            <td>10.106.23.45</td>
+                            <td>&lt;none&gt;</td>
+                            <td>6379/TCP</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td><strong>argocd-server</strong></td>
+                            <td><strong>NodePort</strong></td>
+                            <td><strong>10.107.45.67</strong></td>
+                            <td>&lt;none&gt;</td>
+                            <td><strong>80:31234/TCP, 443:31235/TCP</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ul>
+                <li>
+                    Accédez à l'interface ArgoCD depuis votre navigateur&nbsp;:
+                    <span style="display:block; font-size:1.1rem; color:#58a6ff; margin-top:0.3rem;">
+                        🌐 <code>https://&lt;IP_MASTER&gt;:&lt;HTTPS_NODE_PORT&gt;</code>
+                    </span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e;">
+                        Exemple : <code>https://172.16.11.31:31235</code>
+                    </span>
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- CONNEXION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔐 Connexion à ArgoCD</h3>
+
+                <ul>
+                    <li>
+                        Nom d'utilisateur : <strong>admin</strong>
+                    </li>
+                    <li>
+                        Récupérez le mot de passe initial&nbsp;:
+                        <span class="cmd">kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 --decode</span>
+                    </li>
+                </ul>
+
+                <div class="highlight-box success">
+                    <strong>📋 Mot de passe initial :</strong>
+                    <div class="token-box">
+                        xYZ9kLmNopQrStUvWxYz
+                    </div>
+                    <span style="font-size:0.85rem; color:#8b949e;">
+                        Copiez ce mot de passe pour vous connecter. Vous pourrez le modifier dans le menu <strong>User Info</strong> → <strong>Update Password</strong>.
+                    </span>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- CONFIGURATION REPO -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📁 Configuration du dépôt Git</h3>
+
+                <ol class="step-list">
+                    <li>
+                        Dans le menu <strong>Settings</strong> → <strong>Repositories</strong> → <strong>Connect Repo</strong>
+                    </li>
+                    <li>
+                        <strong>Choose your connection method:</strong> Via HTTP / HTTPS
+                    </li>
+                    <li>
+                        <strong>Type:</strong> Git
+                    </li>
+                    <li>
+                        <strong>Name:</strong> <code>app-guezout</code>
+                    </li>
+                    <li>
+                        <strong>Project:</strong> <code>default</code>
+                    </li>
+                    <li>
+                        <strong>Repository url:</strong> <code>https://repo-dev.efi-academy.com/houcem/argocd-app-config.git</code>
+                    </li>
+                    <li>
+                        Cliquez sur <strong>Connect</strong> en haut de la page
+                    </li>
+                    <li>
+                        Votre repo doit apparaître dans l'état <strong>Successful</strong>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- CRÉATION APPLICATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🚀 Création d'une Application</h3>
+
+                <ol class="step-list">
+                    <li>
+                        Menu <strong>Application</strong> → <strong>New App</strong>
+                    </li>
+                    <li>
+                        <strong>Application Name:</strong> <code>app-guezout</code>
+                    </li>
+                    <li>
+                        <strong>Project Name:</strong> <code>default</code>
+                    </li>
+                    <li>
+                        <strong>Sync Policy:</strong> <code>Manual</code>
+                    </li>
+                    <li>
+                        Cochez <strong>Auto-Create Namespace</strong>
+                    </li>
+                    <li>
+                        <strong>Repository URL:</strong> Sélectionnez votre repo
+                    </li>
+                    <li>
+                        <strong>Path:</strong> <code>dev</code> (dossier contenant vos manifests / charts Helm)
+                    </li>
+                    <li>
+                        <strong>Cluster URL:</strong> Sélectionnez le cluster par défaut
+                    </li>
+                    <li>
+                        <strong>Namespace:</strong> <code>guezout</code>
+                    </li>
+                    <li>
+                        Cliquez sur <strong>Create</strong> en haut de la page
+                    </li>
+                    <li>
+                        Cliquez sur votre projet → <strong>Sync</strong> → <strong>Synchronize</strong>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- SYNCHRONISATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔄 Synchronisation Manuelle vs Automatique</h3>
+
+                <div class="two-col">
+                    <div class="col">
+                        <div class="col-title">🖐️ Synchronisation Manuelle</div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li>Vous pouvez modifier le projet depuis&nbsp;:
+                                <ul style="margin-top:0.2rem;">
+                                    <li>L'interface ArgoCD (éditer le Deployment)</li>
+                                    <li>Le cluster Kubernetes (<code>kubectl scale</code>)</li>
+                                    <li>Le dépôt Git</li>
+                                </ul>
+                            </li>
+                            <li>Le changement sera <strong>temporaire</strong></li>
+                            <li>Le warning <strong>Out Of Sync</strong> apparaitra</li>
+                        </ul>
+                    </div>
+                    <div class="col">
+                        <div class="col-title">⚡ Synchronisation Automatique</div>
+                        <ul style="margin-top:0.3rem; padding-left:1.2rem;">
+                            <li>Le seul moyen de modifier est de le faire depuis le <strong>dépôt Git</strong></li>
+                            <li>Les modifications via ArgoCD ou le cluster sont <strong>immédiatement annulées</strong></li>
+                            <li>L'application reste toujours <strong>Synced</strong></li>
+                            <li>Le nombre de pods reste inchangé si la modification ne vient pas du Git</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="warning-box">
+                    <strong>⚠️ Exemple de modification manuelle :</strong>
+                    <span class="cmd" style="display:inline-block; margin-top:0.3rem;">kubectl scale -n test-argocd deployment myapp --replicas 6</span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e; margin-top:0.2rem;">
+                        En mode <strong>Manuel</strong> : Le changement est visible mais le statut passe en <strong>Out Of Sync</strong><br />
+                        En mode <strong>Automatique</strong> : Le changement est <strong>annulé</strong> et les réplicas reviennent à la valeur du Git
+                    </span>
+                </div>
+
+                <div class="highlight-box argocd">
+                    <strong>💡 Commande pour passer en synchronisation automatique :</strong>
+                    <span class="cmd" style="display:inline-block; margin-top:0.3rem;">kubectl patch app app-guezout -n argocd --type merge -p '{"spec":{"syncPolicy":{"automated":{}}}}'</span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e; margin-top:0.2rem;">
+                        Ou modifiez la configuration via l'interface ArgoCD.
+                    </span>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMMANDES DE VÉRIFICATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔧 Commandes de vérification</h3>
+
+                <div class="block" style="font-size:0.85rem;">
+                    <span class="label">kubectl</span>
+                    <span style="color:#58a6ff;"># Voir les services ArgoCD</span><br />
+                    kubectl get svc -n argocd<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les pods ArgoCD</span><br />
+                    kubectl get pods -n argocd<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les applications ArgoCD</span><br />
+                    kubectl get applications -n argocd<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les secrets ArgoCD</span><br />
+                    kubectl get secrets -n argocd<br /><br />
+
+                    <span style="color:#58a6ff;"># Récupérer le mot de passe admin</span><br />
+                    kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 --decode
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- RÉSUMÉ -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📘 Résumé</h3>
+
+                <div class="highlight-box info">
+                    <strong>Composants ArgoCD :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>argocd-server</strong> &mdash; Interface web et API</li>
+                        <li><strong>argocd-repo-server</strong> &mdash; Analyse des dépôts Git</li>
+                        <li><strong>argocd-application-controller</strong> &mdash; Maintien de l'état souhaité</li>
+                        <li><strong>argocd-dex-server</strong> &mdash; Authentification OIDC</li>
+                        <li><strong>argocd-redis</strong> &mdash; Cache pour les sessions</li>
+                    </ul>
+                    <strong style="display:block; margin-top:0.5rem;">Principes GitOps :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>Déclaratif</strong> &mdash; L'état souhaité est décrit dans Git</li>
+                        <li><strong>Automatique</strong> &mdash; ArgoCD maintient la synchronisation</li>
+                        <li><strong>Auditable</strong> &mdash; Tous les changements passent par Git</li>
+                        <li><strong>Rollback</strong> &mdash; Revenir à une version via Git</li>
+                    </ul>
+                </div>
+
+                <div class="highlight-box argocd">
+                    <strong>📌 Points clés :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li><strong>Sync Policy Manual</strong> &mdash; Changements possibles via l'UI ou kubectl (mais Out Of Sync)</li>
+                        <li><strong>Sync Policy Automatic</strong> &mdash; Seul Git est la source de vérité</li>
+                        <li><strong>Auto-Create Namespace</strong> &mdash; Crée automatiquement le namespace si inexistant</li>
+                        <li><strong>Path</strong> &mdash; Dossier dans le repo contenant les manifests ou le chart Helm</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
