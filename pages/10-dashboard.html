@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.dashboard {
+            border-left-color: #ffa657;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 0.8rem 0 1.2rem 0;
+            border-radius: 8px;
+            border: 1px solid #21262d;
+        }
+
+        .table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            background: #0d1117;
+        }
+
+        .table-wrap th {
+            background: #1c2333;
+            color: #58a6ff;
+            text-align: left;
+            padding: 0.6rem 1rem;
+            border-bottom: 2px solid #21262d;
+            font-weight: 600;
+        }
+
+        .table-wrap td {
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #21262d;
+            color: #c9d1d9;
+        }
+
+        .table-wrap tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-wrap .highlight-row td {
+            background: #1c2333;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+
+        .token-box {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin: 0.5rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #58a6ff;
+            word-break: break-all;
+            border-left: 4px solid #7ee787;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; Dashboard</h1>
+            <span class="badge">Interface Web</span>
+            <div class="subtitle">Installation et configuration du Dashboard Kubernetes</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 19 : DASHBOARD -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">19</span> Dashboard</h2>
+
+            <div class="highlight-box dashboard">
+                <strong>🎯 Objectif :</strong> Installer et configurer le Dashboard Kubernetes pour une interface web de gestion et de visualisation du cluster.
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- INSTALLATION -->
+            <!-- ============================================================ -->
+            <h3>📦 Installation du Dashboard</h3>
+
+            <ul>
+                <li>
+                    Lancez le manifeste officiel&nbsp;:
+                    <span class="cmd">kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml</span>
+                </li>
+                <li>
+                    Vous pouvez également télécharger le manifeste&nbsp;:
+                    <span class="cmd">wget https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml</span>
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- CONFIGURATION DU SERVICE -->
+            <!-- ============================================================ -->
+            <h3>🔧 Configuration du service en NodePort</h3>
+
+            <div class="highlight-box warning">
+                <strong>⚠️ Remarque :</strong> Le service <code>kubernetes-dashboard</code> est de type <strong>ClusterIP</strong> par défaut. Pour y accéder depuis l'extérieur, il faut le changer en <strong>NodePort</strong>.
+            </div>
+
+            <ul>
+                <li>
+                    Vérifiez le type du service&nbsp;:
+                    <span class="cmd">kubectl get svc -n kubernetes-dashboard</span>
+                </li>
+                <li>
+                    Éditez le service&nbsp;:
+                    <span class="cmd">kubectl edit svc -n kubernetes-dashboard kubernetes-dashboard</span>
+                </li>
+                <li>
+                    Modifiez le type de <strong>ClusterIP</strong> en <strong>NodePort</strong>
+                </li>
+                <li>
+                    Vérifiez que le type a bien basculé&nbsp;:
+                    <span class="cmd">kubectl get svc -n kubernetes-dashboard</span>
+                </li>
+            </ul>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NAMESPACE</th>
+                            <th>NAME</th>
+                            <th>TYPE</th>
+                            <th>CLUSTER-IP</th>
+                            <th>PORT(S)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>kubernetes-dashboard</td>
+                            <td>dashboard-metrics-scraper</td>
+                            <td>ClusterIP</td>
+                            <td>10.102.94.84</td>
+                            <td>8000/TCP</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td><strong>kubernetes-dashboard</strong></td>
+                            <td><strong>kubernetes-dashboard</strong></td>
+                            <td><strong>NodePort</strong></td>
+                            <td><strong>10.104.234.40</strong></td>
+                            <td><strong>443:31008/TCP</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ul>
+                <li>
+                    Accédez à votre Dashboard via l'URL&nbsp;:
+                    <span style="display:block; font-size:1.1rem; color:#58a6ff; margin-top:0.3rem;">
+                        🌐 <code>https://@IP_MASTER:NODE_PORT</code>
+                    </span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e;">
+                        Exemple : <code>https://172.16.11.31:31008</code>
+                    </span>
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- COMPTE ADMIN -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>👤 Création d'un compte administrateur</h3>
+
+                <div class="highlight-box info">
+                    <strong>📘 Objectif :</strong> Créer un compte <code>admin-user</code> avec les droits <code>cluster-admin</code> pour accéder au Dashboard avec tous les privilèges.
+                </div>
+
+                <div class="block">
+                    <span class="label">YAML</span>
+                    <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                    <span class="yaml-key">kind:</span> <span class="yaml-string">ServiceAccount</span><br />
+                    <span class="yaml-key">metadata:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">admin-user</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">namespace:</span> <span class="yaml-string">kubernetes-dashboard</span><br />
+                    <span class="yaml-key">---</span><br />
+                    <span class="yaml-key">apiVersion:</span> <span class="yaml-string">rbac.authorization.k8s.io/v1</span><br />
+                    <span class="yaml-key">kind:</span> <span class="yaml-string">ClusterRoleBinding</span><br />
+                    <span class="yaml-key">metadata:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">admin-user</span><br />
+                    <span class="yaml-key">roleRef:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">apiGroup:</span> <span class="yaml-string">rbac.authorization.k8s.io</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">kind:</span> <span class="yaml-string">ClusterRole</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">cluster-admin</span><br />
+                    <span class="yaml-key">subjects:</span><br />
+                    &nbsp;&nbsp;- <span class="yaml-key">kind:</span> <span class="yaml-string">ServiceAccount</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">admin-user</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">namespace:</span> <span class="yaml-string">kubernetes-dashboard</span>
+                </div>
+
+                <ul>
+                    <li>
+                        Créez puis lancez le manifeste ci-dessus&nbsp;:
+                        <span class="cmd">kubectl apply -f admin-user.yaml</span>
+                    </li>
+                    <li>
+                        Ce manifeste crée :
+                        <ul style="margin-top:0.3rem;">
+                            <li>Un <strong>ServiceAccount</strong> nommé <code>admin-user</code></li>
+                            <li>Un <strong>ClusterRoleBinding</strong> liant ce ServiceAccount au rôle <code>cluster-admin</code></li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <!-- ============================================================ -->
+                <!-- GÉNÉRATION DU TOKEN -->
+                <!-- ============================================================ -->
+                <h3>🔑 Génération du token de connexion</h3>
+
+                <ul>
+                    <li>
+                        Générez un jeton de connexion pour le compte <code>admin-user</code>&nbsp;:
+                        <span class="cmd">kubectl -n kubernetes-dashboard create token admin-user</span>
+                    </li>
+                </ul>
+
+                <div class="highlight-box success">
+                    <strong>📋 Token généré :</strong>
+                    <div class="token-box">
+                        eyJhbGciOiJSUzI1NiIsImtpZCI6Ii1QdUVpV3V4UHVpV3V4UHVpV3V4In0.eyJpc3MiOiJrdWJlcm5ldGVzL3NlcnZpY2VhY2NvdW50Iiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9uYW1lc3BhY2UiOiJrdWJlcm5ldGVzLWRhc2hib2FyZCIsImt1YmVybmV0ZXMuaW8vc2VydmljZWFjY291bnQvc2VjcmV0Lm5hbWUiOiJhZG1pbi11c2VyLXRva2VuIiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9zZXJ2aWNlLWFjY291bnQubmFtZSI6ImFkbWluLXVzZXIiLCJzdWIiOiJzeXN0ZW06c2VydmljZWFjY291bnQ6a3ViZXJuZXRlcy1kYXNoYm9hcmQ6YWRtaW4tdXNlciJ9...
+                    </div>
+                    <span style="font-size:0.85rem; color:#8b949e;">
+                        Copiez ce token et collez-le dans le champ prévu à cet effet sur la page de connexion du Dashboard.
+                    </span>
+                </div>
+
+                <!-- ============================================================ -->
+                <!-- CONNEXION -->
+                <!-- ============================================================ -->
+                <h3>🔐 Connexion au Dashboard</h3>
+
+                <ol style="margin-top:0.5rem;">
+                    <li>
+                        Ouvrez votre navigateur à l'URL&nbsp;:
+                        <span style="display:block; font-size:1rem; color:#58a6ff; margin:0.2rem 0;">
+                            <code>https://@IP_MASTER:NODE_PORT</code>
+                        </span>
+                    </li>
+                    <li>
+                        Sur la page de connexion, sélectionnez <strong>"Token"</strong> comme méthode d'authentification
+                    </li>
+                    <li>
+                        Collez le token généré dans le champ prévu à cet effet
+                    </li>
+                    <li>
+                        Cliquez sur <strong>"Sign In"</strong>
+                    </li>
+                </ol>
+
+                <div class="highlight-box dashboard">
+                    <strong>✅ Résultat :</strong> Vous êtes maintenant connecté au Dashboard Kubernetes avec tous les droits administrateur. Vous pouvez visualiser et gérer toutes les ressources du cluster depuis l'interface web.
+                </div>
+
+                <!-- ============================================================ -->
+                <!-- COMMANDES DE VÉRIFICATION -->
+                <!-- ============================================================ -->
+                <div class="sub-section">
+                    <h3>🔧 Commandes de vérification</h3>
+
+                    <div class="block" style="font-size:0.85rem;">
+                        <span class="label">kubectl</span>
+                        <span style="color:#58a6ff;"># Voir les services du Dashboard</span><br />
+                        kubectl get svc -n kubernetes-dashboard<br /><br />
+
+                        <span style="color:#58a6ff;"># Voir les pods du Dashboard</span><br />
+                        kubectl get pods -n kubernetes-dashboard<br /><br />
+
+                        <span style="color:#58a6ff;"># Voir le token admin</span><br />
+                        kubectl -n kubernetes-dashboard create token admin-user<br /><br />
+
+                        <span style="color:#58a6ff;"># Voir le ServiceAccount</span><br />
+                        kubectl get sa -n kubernetes-dashboard<br /><br />
+
+                        <span style="color:#58a6ff;"># Voir le ClusterRoleBinding</span><br />
+                        kubectl get clusterrolebinding admin-user
+                    </div>
+                </div>
+
+                <!-- ============================================================ -->
+                <!-- RÉSUMÉ -->
+                <!-- ============================================================ -->
+                <div class="sub-section">
+                    <h3>📘 Résumé</h3>
+
+                    <div class="highlight-box info">
+                        <strong>Étapes d'installation :</strong>
+                        <ol style="margin-top:0.3rem;">
+                            <li><code>kubectl apply -f recommended.yaml</code> &mdash; Installation du Dashboard</li>
+                            <li><code>kubectl edit svc -n kubernetes-dashboard kubernetes-dashboard</code> &mdash; Passage en NodePort</li>
+                            <li><code>kubectl apply -f admin-user.yaml</code> &mdash; Création du compte admin</li>
+                            <li><code>kubectl -n kubernetes-dashboard create token admin-user</code> &mdash; Génération du token</li>
+                            <li>Connexion via <code>https://@IP_MASTER:NODE_PORT</code></li>
+                        </ol>
+                        <strong style="display:block; margin-top:0.5rem;">Composants :</strong>
+                        <ul style="margin-top:0.3rem;">
+                            <li><strong>Dashboard UI</strong> &mdash; Interface web</li>
+                            <li><strong>metrics-scraper</strong> &mdash; Collecte des métriques</li>
+                            <li><strong>admin-user</strong> &mdash; ServiceAccount avec droits cluster-admin</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
