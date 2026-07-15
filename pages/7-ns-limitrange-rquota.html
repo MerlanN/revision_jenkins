@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - Namespaces &amp; Quotas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        /* --- Header --- */
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        /* --- Sections --- */
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        /* --- Footer --- */
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; Namespaces &amp; Quotas</h1>
+            <span class="badge">Isolation &amp; Ressources</span>
+            <div class="subtitle">Gestion des namespaces, pods statiques, limit ranges et resource quotas</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 15 : NAMESPACES ET PODS STATIQUES -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">15</span> Namespaces &amp; Pods Statiques</h2>
+
+            <!-- ============================================================ -->
+            <!-- NAMESPACE -->
+            <!-- ============================================================ -->
+            <h3>📁 Namespace</h3>
+
+            <ul>
+                <li>
+                    Tous les objets que vous créez sont dans le namespace <strong>default</strong>
+                </li>
+                <li>
+                    Affichez tous les composants du nœud master qui sont dans le namespace <strong>kube-system</strong>&nbsp;:
+                    <span class="cmd">kubectl get all -n kube-system</span>
+                </li>
+                <li>
+                    Il existe des objets qui doivent être assignés à un namespace et d'autres qui ne peuvent pas l'être.
+                    Retrouvez-les via&nbsp;:
+                    <span class="cmd">kubectl api-resources --namespaced=true</span>
+                </li>
+            </ul>
+
+            <h4>Création d'un namespace</h4>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">Namespace</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">dev-team</span>
+            </div>
+
+            <ul>
+                <li>
+                    Lancez votre manifeste&nbsp;:
+                    <span class="cmd">kubectl apply -f namespace.yaml</span>
+                </li>
+                <li>
+                    Création impérative&nbsp;:
+                    <span class="cmd">kubectl create namespace dev-team</span>
+                </li>
+            </ul>
+
+            <h4>Gestion des namespaces</h4>
+
+            <ul>
+                <li>
+                    Afficher les objets d'un namespace spécifique&nbsp;:
+                    <span class="cmd">kubectl get pods -n mon_namespace</span>
+                </li>
+                <li>
+                    Voir le namespace actuel&nbsp;:
+                    <span class="cmd">kubectl config view | grep namespace</span>
+                </li>
+                <li>
+                    Changer de namespace par défaut&nbsp;:
+                    <span class="cmd">kubectl config set-context --current --namespace=mynamespace</span>
+                </li>
+            </ul>
+
+            <div class="highlight-box warning">
+                <strong>⚠️ Problème de permission :</strong> La commande <code>kubectl config set-context</code> peut renvoyer un <strong>Permission Denied</strong> car le dossier <code>~/.kube</code> appartient à <strong>root</strong>.
+                <br /><br />
+                <strong>Solution :</strong>
+                <span class="cmd">sudo chown -R $USER .kube</span>
+                <span style="display:block; margin-top:0.3rem;">Puis ré-exécutez la commande précédente. Vous devriez voir la ligne <code>namespace mynamespace</code> apparaître dans le fichier config.</span>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- POD STATIQUE -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>⚙️ Pod Statique</h3>
+
+                <ul>
+                    <li>
+                        Les pods qui se trouvent dans le namespace <strong>kube-system</strong> sont des <strong>pods statiques</strong>.
+                        Il est impossible de les supprimer. C'est <strong>kubelet</strong> qui se charge de leur création et de leur maintien en condition opérationnelle.
+                    </li>
+                    <li>
+                        Vous pouvez voir dans le fichier de configuration de kubelet <code>/var/lib/kubelet/config.yaml</code> la ligne&nbsp;:
+                        <div class="block" style="margin:0.3rem 0;">
+                            <span class="label">config.yaml</span>
+                            staticPodPath: <span style="color:#a5d6ff;">/etc/kubernetes/manifests</span>
+                        </div>
+                    </li>
+                    <li>
+                        Tous les manifestes présents dans ce dossier seront gérés directement par <strong>kubelet</strong> et ne pourront plus être supprimés (sauf à supprimer le fichier manifeste).
+                    </li>
+                </ul>
+
+                <div class="highlight-box info">
+                    <strong>📘 Caractéristiques des pods statiques :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li>Gérés directement par kubelet (non par l'API Kubernetes)</li>
+                        <li>Utilisés pour les composants système (etcd, API Server, Scheduler, etc.)</li>
+                        <li>Résistent aux commandes <code>kubectl delete</code></li>
+                        <li>Redémarrage automatique en cas de crash</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 16 : LIMITRANGE ET RESOURCEQUOTA -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">16</span> LimitRange &amp; ResourceQuota</h2>
+
+            <div class="two-col">
+                <div class="col">
+                    <div class="col-title">📊 ResourceQuota</div>
+                    <p style="font-size:0.9rem; color:#b1bac4;">
+                        Définit une limite de ressource pour <strong>l'ensemble des pods</strong> (somme des ressources) d'un namespace.
+                    </p>
+                </div>
+                <div class="col">
+                    <div class="col-title">📏 LimitRange</div>
+                    <p style="font-size:0.9rem; color:#b1bac4;">
+                        Définit les valeurs par défaut pour les conteneurs ou les pods d'un namespace.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- RESOURCEQUOTA -->
+            <!-- ============================================================ -->
+            <h3>📊 ResourceQuota</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">ResourceQuota</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">rquota</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">namespace:</span> <span class="yaml-string">dev-team</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">hard:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">limits.cpu:</span> <span class="yaml-string">"4"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">limits.memory:</span> <span class="yaml-string">"2Gi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">requests.cpu:</span> <span class="yaml-string">"2"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">requests.memory:</span> <span class="yaml-string">"1Gi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">pods:</span> <span class="yaml-string">"6"</span>
+            </div>
+
+            <div class="highlight-box info">
+                <strong>📘 ResourceQuota &mdash; Explication :</strong>
+                <ul style="margin-top:0.3rem;">
+                    <li><strong>limits.cpu/memory</strong> : Somme des limites CPU/Mémoire de tous les pods du namespace</li>
+                    <li><strong>requests.cpu/memory</strong> : Somme des requests CPU/Mémoire de tous les pods du namespace</li>
+                    <li><strong>pods</strong> : Nombre total de pods autorisés dans le namespace</li>
+                </ul>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- LIMITRANGE -->
+            <!-- ============================================================ -->
+            <h3>📏 LimitRange</h3>
+
+            <div class="block">
+                <span class="label">YAML</span>
+                <span class="yaml-key">apiVersion:</span> <span class="yaml-string">v1</span><br />
+                <span class="yaml-key">kind:</span> <span class="yaml-string">LimitRange</span><br />
+                <span class="yaml-key">metadata:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">limit-range</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">namespace:</span> <span class="yaml-string">dev-team</span><br />
+                <span class="yaml-key">spec:</span><br />
+                &nbsp;&nbsp;<span class="yaml-key">limits:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">default:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">cpu:</span> <span class="yaml-string">"1"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">memory:</span> <span class="yaml-string">"1Gi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">defaultRequest:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">cpu:</span> <span class="yaml-string">"0.5"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">memory:</span> <span class="yaml-string">"512Mi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">max:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">cpu:</span> <span class="yaml-string">"2"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">memory:</span> <span class="yaml-string">"2Gi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">min:</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">cpu:</span> <span class="yaml-string">"0.5"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">memory:</span> <span class="yaml-string">"256Mi"</span><br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">type:</span> <span class="yaml-string">Container</span>
+            </div>
+
+            <div class="highlight-box info">
+                <strong>📘 LimitRange &mdash; Explication :</strong>
+                <ul style="margin-top:0.3rem;">
+                    <li><strong>default</strong> : Valeurs par défaut appliquées si le pod ne spécifie pas de <code>limits</code></li>
+                    <li><strong>defaultRequest</strong> : Valeurs par défaut appliquées si le pod ne spécifie pas de <code>requests</code></li>
+                    <li><strong>max</strong> : Valeurs maximales autorisées pour un conteneur</li>
+                    <li><strong>min</strong> : Valeurs minimales requises pour un conteneur</li>
+                    <li><strong>type</strong> : Peut être <code>Container</code> ou <code>Pod</code></li>
+                </ul>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMPARAISON -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📊 Comparaison</h3>
+
+                <div class="two-col">
+                    <div class="col">
+                        <div class="col-title">ResourceQuota</div>
+                        <ul style="margin-top:0.5rem; padding-left:1.2rem;">
+                            <li>S'applique au niveau du <strong>namespace</strong></li>
+                            <li>Limite la <strong>somme</strong> des ressources de tous les pods</li>
+                            <li>Bloque la création de nouveaux pods si le quota est atteint</li>
+                            <li>Exemple : 4 CPU max pour l'ensemble du namespace</li>
+                        </ul>
+                    </div>
+                    <div class="col">
+                        <div class="col-title">LimitRange</div>
+                        <ul style="margin-top:0.5rem; padding-left:1.2rem;">
+                            <li>S'applique au niveau du <strong>namespace</strong></li>
+                            <li>Définit des <strong>valeurs par défaut</strong> pour les pods</li>
+                            <li>Impose des <strong>min/max</strong> pour chaque conteneur</li>
+                            <li>Exemple : 1 CPU par défaut, max 2 CPU par conteneur</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- COMMANDES DE VÉRIFICATION -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>🔧 Commandes de vérification</h3>
+
+                <div class="block" style="font-size:0.85rem;">
+                    <span class="label">kubectl</span>
+                    <span style="color:#58a6ff;"># Voir les resource quotas</span><br />
+                    kubectl get resourcequota -n dev-team<br />
+                    kubectl describe resourcequota rquota -n dev-team<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les limit ranges</span><br />
+                    kubectl get limitrange -n dev-team<br />
+                    kubectl describe limitrange limit-range -n dev-team<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir tous les namespaces</span><br />
+                    kubectl get ns<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les pods d'un namespace</span><br />
+                    kubectl get pods -n dev-team
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
