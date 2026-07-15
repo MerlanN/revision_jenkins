@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cours Kubernetes - Metrics Server &amp; HPA</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .header {
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #58a6ff, #7ee787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.8rem;
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-left: 0.75rem;
+            border: 1px solid #30363d;
+            vertical-align: middle;
+        }
+
+        .header .subtitle {
+            color: #8b949e;
+            font-size: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.2s;
+        }
+
+        .section:hover {
+            border-color: #58a6ff;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section h2 .num {
+            background: #21262d;
+            color: #58a6ff;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .section h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .section h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .section h4 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #58a6ff;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        .section p,
+        .section li {
+            color: #b1bac4;
+        }
+
+        .section ul,
+        .section ol {
+            padding-left: 1.5rem;
+            margin: 0.6rem 0 1rem 0;
+        }
+
+        .section li {
+            margin-bottom: 0.3rem;
+        }
+
+        .section code {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            border: 1px solid #21262d;
+        }
+
+        .section .cmd {
+            background: #0d1117;
+            color: #f0f6fc;
+            padding: 0.2rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+            display: inline-block;
+        }
+
+        .block {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 1.2rem 0;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            position: relative;
+        }
+
+        .block .label {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 0.7rem;
+            padding: 0 0.8rem;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .block .yaml-key {
+            color: #ff7b72;
+        }
+        .block .yaml-string {
+            color: #a5d6ff;
+        }
+        .block .yaml-number {
+            color: #d2a8ff;
+        }
+        .block .yaml-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .block .yaml-bool {
+            color: #ffa657;
+        }
+
+        .highlight-box {
+            background: #1c2333;
+            border-left: 4px solid #58a6ff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            color: #b1bac4;
+        }
+
+        .highlight-box strong {
+            color: #f0f6fc;
+        }
+
+        .highlight-box .cmd {
+            background: #0d1117;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #21262d;
+        }
+
+        .highlight-box.success {
+            border-left-color: #7ee787;
+        }
+
+        .highlight-box.warning {
+            border-left-color: #d29922;
+        }
+
+        .highlight-box.info {
+            border-left-color: #58a6ff;
+        }
+
+        .highlight-box.hpa {
+            border-left-color: #ffa657;
+        }
+
+        .sub-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .sub-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .two-col .col {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+        }
+
+        .two-col .col .col-title {
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #21262d;
+            margin: 2rem 0;
+        }
+
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #21262d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        .footer span {
+            color: #58a6ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>☸ Kubernetes &mdash; Metrics Server &amp; HPA</h1>
+            <span class="badge">Auto-scaling</span>
+            <div class="subtitle">Métriques de performance et auto-scaling horizontal des pods</div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- SECTION 18 : HPA ET SERVER METRICS -->
+        <!-- ============================================================ -->
+        <section class="section">
+            <h2><span class="num">18</span> HPA &amp; Metrics Server</h2>
+
+            <!-- ============================================================ -->
+            <!-- METRICS SERVER -->
+            <!-- ============================================================ -->
+            <h3>📊 Metrics Server</h3>
+
+            <div class="highlight-box info">
+                <strong>📘 Objectif :</strong> Le Metrics Server collecte les métriques de performance (CPU/Mémoire) des nœuds et des pods, et les expose via l'API Metrics. Ces données sont utilisées par le HPA pour prendre des décisions d'auto-scaling.
+            </div>
+
+            <h4>Méthode 1 &mdash; Installation directe</h4>
+            <ul>
+                <li>
+                    Lancez le manifeste suivant&nbsp;:
+                    <span class="cmd">kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml</span>
+                </li>
+                <li>
+                    Éditez le déploiement du Metrics Server&nbsp;:
+                    <span class="cmd">kubectl edit deployment metrics-server -n kube-system</span>
+                </li>
+                <li>
+                    Ajoutez la ligne suivante dans la section <strong>args</strong>&nbsp;:
+                    <div class="block" style="margin:0.3rem 0;">
+                        <span class="label">args</span>
+                        --kubelet-insecure-tls=true
+                    </div>
+                </li>
+            </ul>
+
+            <h4>Méthode 2 &mdash; Téléchargement et édition</h4>
+            <ul>
+                <li>
+                    Téléchargez le manifeste&nbsp;:
+                    <span class="cmd">wget https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml</span>
+                </li>
+                <li>
+                    Ajoutez la ligne <code>--kubelet-insecure-tls=true</code> dans la section <strong>args</strong> du Deployment
+                </li>
+                <li>
+                    Lancez le fichier&nbsp;:
+                    <span class="cmd">kubectl apply -f components.yaml</span>
+                </li>
+            </ul>
+
+            <div class="highlight-box warning">
+                <strong>⚠️ Attention :</strong> L'option <code>--kubelet-insecure-tls=true</code> est nécessaire dans certains environnements pour éviter les erreurs de certificat TLS entre le Metrics Server et les kubelets.
+            </div>
+
+            <h4>Vérification</h4>
+            <ul>
+                <li>
+                    Vérifiez que le pod <strong>metrics-server</strong> est dans l'état <strong>Running</strong>&nbsp;:
+                    <span class="cmd">kubectl get pods -n kube-system | grep metrics</span>
+                </li>
+                <li>
+                    Attendez quelques minutes, puis faites&nbsp;:
+                    <span class="cmd">kubectl top nodes</span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e; margin-top:0.2rem;">
+                        ou
+                    </span>
+                    <span class="cmd">kubectl top pods</span>
+                    <span style="display:block; font-size:0.85rem; color:#8b949e; margin-top:0.2rem;">
+                        Vous devriez voir des valeurs dans les colonnes <strong>CPU</strong> et <strong>MEMORY</strong>.
+                    </span>
+                </li>
+            </ul>
+
+            <!-- ============================================================ -->
+            <!-- HPA -->
+            <!-- ============================================================ -->
+            <div class="sub-section">
+                <h3>📈 HPA (Horizontal Pod Autoscaler)</h3>
+
+                <div class="highlight-box hpa">
+                    <strong>🎯 Objectif :</strong> Le HPA ajuste automatiquement le nombre de réplicas d'un Deployment en fonction de l'utilisation CPU (ou d'autres métriques) observée.
+                </div>
+
+                <h4>Manifeste HPA</h4>
+                <div class="block">
+                    <span class="label">YAML</span>
+                    <span class="yaml-key">apiVersion:</span> <span class="yaml-string">autoscaling/v2</span><br />
+                    <span class="yaml-key">kind:</span> <span class="yaml-string">HorizontalPodAutoscaler</span><br />
+                    <span class="yaml-key">metadata:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">nginx-hpa</span><br />
+                    <span class="yaml-key">spec:</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">scaleTargetRef:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">apiVersion:</span> <span class="yaml-string">apps/v1</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">kind:</span> <span class="yaml-string">Deployment</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">nginx-deploy</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">minReplicas:</span> <span class="yaml-number">2</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">maxReplicas:</span> <span class="yaml-number">5</span><br />
+                    &nbsp;&nbsp;<span class="yaml-key">metrics:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;- <span class="yaml-key">type:</span> <span class="yaml-string">Resource</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">resource:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">name:</span> <span class="yaml-string">cpu</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">target:</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">type:</span> <span class="yaml-string">Utilization</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yaml-key">averageUtilization:</span> <span class="yaml-number">50</span>
+                </div>
+
+                <ul>
+                    <li>
+                        Lancez ce manifeste&nbsp;:
+                        <span class="cmd">kubectl apply -f nginx-hpa.yaml</span>
+                    </li>
+                    <li>
+                        <strong>nginx-deploy</strong> étant l'objet Deployment sur lequel va porter votre HPA.
+                    </li>
+                </ul>
+
+                <h4>Création impérative</h4>
+                <ul>
+                    <li>
+                        Vous pouvez également créer un HPA en mode impératif&nbsp;:
+                        <span class="cmd">kubectl autoscale deployment nginx-deploy --cpu-percent=50 --min=2 --max=5</span>
+                    </li>
+                </ul>
+
+                <div class="highlight-box warning">
+                    <strong>⚠️ ATTENTION :</strong> Votre déploiement doit <strong>IMPÉRATIVEMENT</strong> avoir des <code>resources.limits</code> pour que le HPA puisse fonctionner.
+                </div>
+
+                <h4>Test du HPA &mdash; Génération de charge</h4>
+
+                <div class="two-col">
+                    <div class="col">
+                        <div class="col-title">🔧 Méthode 1 &mdash; Stress direct</div>
+                        <p style="font-size:0.85rem; color:#b1bac4; margin-bottom:0.5rem;">
+                            Stresser un pod spécifique avec une boucle de calcul.
+                        </p>
+                        <span class="cmd" style="font-size:0.75rem;">
+                            kubectl exec -ti nginx-deploy-d57f5fc9c-99nm5 -- sh -c "while true; do echo $((12345*67890)) > /dev/null; done"
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="col-title">🌐 Méthode 2 &mdash; Saturation du service</div>
+                        <p style="font-size:0.85rem; color:#b1bac4; margin-bottom:0.5rem;">
+                            Exposer le service et le saturer avec des requêtes HTTP.
+                        </p>
+                        <span class="cmd" style="font-size:0.75rem;">
+                            kubectl expose deploy nginx-deploy --type ClusterIP --port 80 --target-port 80
+                        </span>
+                        <br />
+                        <span class="cmd" style="font-size:0.75rem; margin-top:0.3rem;">
+                            kubectl run -it --rm load --image=busybox -- /bin/sh -c 'while true; do wget -q -O- http://@IP_SVC; done'
+                        </span>
+                    </div>
+                </div>
+
+                <div class="highlight-box success">
+                    <strong>📊 Observation :</strong>
+                    <ul style="margin-top:0.3rem;">
+                        <li>Sur un autre terminal, lancez <span class="cmd">kubectl get hpa -w</span> pour voir la création de nouveaux pods en temps réel</li>
+                        <li>Le HPA va augmenter le nombre de réplicas pour répondre à la charge</li>
+                        <li>La suppression des pods est beaucoup plus lente (plusieurs minutes) pour éviter des cycles de création/suppression constants</li>
+                    </ul>
+                </div>
+
+                <h4>Commandes de vérification</h4>
+                <div class="block" style="font-size:0.85rem;">
+                    <span class="label">kubectl</span>
+                    <span style="color:#58a6ff;"># Voir les métriques</span><br />
+                    kubectl top nodes<br />
+                    kubectl top pods<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir l'état du HPA</span><br />
+                    kubectl get hpa<br />
+                    kubectl describe hpa nginx-hpa<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir les réplicas en temps réel</span><br />
+                    kubectl get hpa -w<br />
+                    kubectl get pods -w<br /><br />
+
+                    <span style="color:#58a6ff;"># Voir le déploiement</span><br />
+                    kubectl get deploy nginx-deploy
+                </div>
+
+                <!-- ============================================================ -->
+                <!-- RÉSUMÉ -->
+                <!-- ============================================================ -->
+                <div class="sub-section">
+                    <h3>📘 Résumé</h3>
+
+                    <div class="highlight-box info">
+                        <strong>Metrics Server :</strong>
+                        <ul style="margin-top:0.3rem;">
+                            <li>Collecte les métriques CPU/Mémoire</li>
+                            <li>Expose l'API <code>metrics.k8s.io</code></li>
+                            <li>Nécessaire pour le HPA (basé sur CPU)</li>
+                        </ul>
+                        <strong style="display:block; margin-top:0.5rem;">HPA (Horizontal Pod Autoscaler) :</strong>
+                        <ul style="margin-top:0.3rem;">
+                            <li>Ajuste le nombre de réplicas automatiquement</li>
+                            <li>Basé sur l'utilisation CPU (ou métriques personnalisées)</li>
+                            <li>Nécessite des <code>resources.limits</code> sur les conteneurs</li>
+                            <li>Mécanisme de "cooldown" pour éviter les fluctuations</li>
+                        </ul>
+                    </div>
+
+                    <div class="highlight-box hpa">
+                        <strong>📌 Points clés :</strong>
+                        <ul style="margin-top:0.3rem;">
+                            <li><strong>minReplicas</strong> : Nombre minimum de pods (2 dans l'exemple)</li>
+                            <li><strong>maxReplicas</strong> : Nombre maximum de pods (5 dans l'exemple)</li>
+                            <li><strong>averageUtilization</strong> : Seuil CPU cible (50%)</li>
+                            <li>Le HPA agit sur le <strong>ReplicaSet</strong> géré par le Deployment</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            Logwire - K8s - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
