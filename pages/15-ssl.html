@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des certificats SSL - Kubernetes & OpenShift</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0a0e1a;
+            color: #e4e6f0;
+            line-height: 1.6;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid #2a3a5a;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #6c9fd1;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .header h1::before {
+            content: "🔒";
+            font-size: 2.2rem;
+        }
+
+        .header p {
+            color: #8aa4bf;
+            font-size: 1.1rem;
+        }
+
+        .nav {
+            background: #111827;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            border: 1px solid #2d3e5f;
+        }
+
+        .nav a {
+            color: #9ab3d0;
+            text-decoration: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .nav a:hover, .nav a.active {
+            background: #1e2a3e;
+            color: #6c9fd1;
+            border-bottom: 2px solid #6c9fd1;
+        }
+
+        .section {
+            background: #0f1322;
+            border-radius: 16px;
+            padding: 1.8rem;
+            margin-bottom: 2.5rem;
+            border: 1px solid #232a3f;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            color: #7caeeb;
+            margin-bottom: 1.2rem;
+            padding-left: 0.75rem;
+            border-left: 4px solid #6c9fd1;
+        }
+
+        .section h3 {
+            font-size: 1.4rem;
+            color: #bbd4f5;
+            margin: 1.2rem 0 0.8rem 0;
+        }
+
+        .section h4 {
+            font-size: 1.1rem;
+            color: #9ab9e0;
+            margin: 0.8rem 0 0.4rem 0;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .card {
+            background: #0b0f1a;
+            border-radius: 12px;
+            padding: 1.2rem;
+            border-left: 3px solid #3b6e9f;
+        }
+
+        .card h4 {
+            color: #6c9fd1;
+            margin-bottom: 0.8rem;
+            font-size: 1.2rem;
+        }
+
+        pre {
+            background: #06090f;
+            border-radius: 10px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.85rem;
+            margin: 1rem 0;
+            border: 1px solid #2a3348;
+        }
+
+        code {
+            font-family: 'Fira Code', monospace;
+            background: #1a1f2e;
+            padding: 0.2rem 0.4rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #c3d4f0;
+        }
+
+        .inline-code {
+            background: #1a1f2e;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .conf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        .conf-table th, .conf-table td {
+            border: 1px solid #2a3a5a;
+            padding: 0.75rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .conf-table th {
+            background: #0e1424;
+            color: #8fb4e5;
+            font-weight: 600;
+        }
+
+        .conf-table tr:nth-child(even) {
+            background: #0a0f1c;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #1e3a5f;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #bbd4ff;
+        }
+
+        .badge-success {
+            background: #1e4a2f;
+            color: #9bdfb0;
+        }
+
+        .badge-warning {
+            background: #5f4a1e;
+            color: #f5d98f;
+        }
+
+        .badge-info {
+            background: #1e4a5f;
+            color: #9bd9ff;
+        }
+
+        .note {
+            background: #111a2b;
+            border-left: 4px solid #6c9fd1;
+            padding: 1rem;
+            margin: 1.2rem 0;
+            border-radius: 8px;
+        }
+
+        .warning {
+            background: #2a1f1f;
+            border-left: 4px solid #d48f6c;
+            padding: 1rem;
+            margin: 1.2rem 0;
+            border-radius: 8px;
+        }
+
+        .success {
+            background: #0f2a1a;
+            border-left: 4px solid #6cd48f;
+            padding: 1rem;
+            margin: 1.2rem 0;
+            border-radius: 8px;
+        }
+
+        hr {
+            border: none;
+            height: 1px;
+            background: #232a3f;
+            margin: 1.2rem 0;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #1e2a3e;
+            color: #6a7c9e;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Gestion des certificats SSL</h1>
+            <p>Configuration manuelle et automatique (cert-manager) dans Kubernetes / OpenShift</p>
+        </div>
+
+        <div class="nav">
+            <a href="#" class="active">🔒 SSL / TLS</a>
+            <a href="#">📦 Kubernetes</a>
+            <a href="#">🚀 OpenShift</a>
+        </div>
+
+        <!-- Introduction -->
+        <div class="section">
+            <h2>📌 Introduction</h2>
+            <p>La sécurisation des communications est essentielle pour toute application web. Dans Kubernetes et OpenShift, on distingue plusieurs niveaux de chiffrement :</p>
+            <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                <li><strong>Client ↔ Ingress Controller</strong> (terminaison TLS au niveau de l'Ingress)</li>
+                <li><strong>Ingress Controller ↔ Backend (pod)</strong> (rechiffrement ou passthrough)</li>
+            </ul>
+            <p>Ce cours couvre deux approches :</p>
+            <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                <li><strong>Manuelle</strong> : génération de clés et configuration des certificats dans les secrets et les pods.</li>
+                <li><strong>Automatique</strong> : utilisation de <strong>cert-manager</strong> avec Let's Encrypt via les challenges HTTP-01 et DNS-01.</li>
+            </ul>
+        </div>
+
+        <!-- Partie 1 : Configuration manuelle -->
+        <div class="section" id="manual">
+            <h2>1️⃣ Configuration manuelle</h2>
+            <p>Nous allons déployer une application Apache avec HTTPS, en utilisant deux paires de clés : une pour le client ↔ Ingress, et une autre pour l'Ingress ↔ Apache.</p>
+
+            <h3>📁 Structure du projet</h3>
+            <p>Récupérez le projet depuis le dépôt Git :</p>
+            <pre><code>git clone https://repo-dev.efi-academy.com/arezkiguezout/cours_k8s_ssl.git
+cd cours_k8s_ssl</code></pre>
+
+            <h3>🔑 Génération des certificats</h3>
+            <pre><code># Paire client ↔ Ingress Controller
+openssl req -x509 -newkey rsa:2048 -nodes -keyout cert/client-ingress-ctrl.key -out cert/client-ingress-ctrl.crt -days 365
+
+# Paire Ingress Controller ↔ Apache (backend)
+openssl req -x509 -newkey rsa:2048 -nodes -keyout cert/ingress-ctrl-apache-vh.key -out cert/ingress-ctrl-apache-vh.crt -days 365</code></pre>
+
+            <h3>🐳 Dockerfile pour l'image Apache</h3>
+            <pre><code>FROM ubuntu/apache2
+COPY pages /var/www/html
+COPY cert /etc/apache2/cert
+RUN a2enmod ssl
+RUN sed -i "s|SSLCertificateFile.*|SSLCertificateFile      /etc/apache2/cert/ingress-ctrl-apache-vh.crt|" /etc/apache2/sites-available/default-ssl.conf
+RUN sed -i "s|SSLCertificateKeyFile.*|SSLCertificateKeyFile      /etc/apache2/cert/ingress-ctrl-apache-vh.key|" /etc/apache2/sites-available/default-ssl.conf
+RUN a2ensite default-ssl.conf
+CMD ["apache2ctl", "-D", "FOREGROUND"]</code></pre>
+
+            <div class="note">
+                💡 Cette image embarque le certificat pour sécuriser le trafic entre l'Ingress Controller et le pod Apache. Le certificat est monté dans <code>/etc/apache2/cert</code> et utilisé par le VirtualHost SSL.
+            </div>
+
+            <h3>🔐 Secret Kubernetes pour le certificat client ↔ Ingress</h3>
+            <pre><code>kubectl create secret tls cours-k8s-tls --cert=cert/client-ingress-ctrl.crt --key=cert/client-ingress-ctrl.key</code></pre>
+
+            <h3>📄 Manifestes Kubernetes</h3>
+            <h4>Déploiement (Deployment)</h4>
+            <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cours-k8s-deploy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: front
+        image: arezkiguezout/cours-k8s
+        ports:
+        - containerPort: 443</code></pre>
+
+            <h4>Service (ClusterIP)</h4>
+            <pre><code>apiVersion: v1
+kind: Service
+metadata:
+  name: cours-k8s-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+  - port: 443
+    targetPort: 443</code></pre>
+
+            <h4>Ingress avec TLS</h4>
+            <pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cours-k8s-ingress
+  annotations:
+    # Rechiffrement : le backend attend du HTTPS
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    # Passthrough : décommentez si vous voulez transmettre le TLS sans le terminer
+    # nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - cours-k8s.lan
+    secretName: cours-k8s-tls   # certificat client ↔ ingress
+  rules:
+  - host: "cours-k8s.lan"
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: cours-k8s-svc
+            port:
+              number: 443</code></pre>
+
+            <div class="warning">
+                ⚠️ Pour utiliser le mode <strong>passthrough</strong>, le contrôleur NGINX Ingress doit être démarré avec l'option <code>--enable-ssl-passthrough</code> (ajouter dans les args du pod controller).
+            </div>
+
+            <h3>🔄 Correspondance avec OpenShift Routes</h3>
+            <table class="conf-table">
+                <thead>
+                    <tr><th>Type OpenShift Route</th><th>Équivalent Kubernetes + NGINX Ingress</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Edge</strong> (terminaison TLS à la route)</td>
+                        <td><code>spec.tls.secretName</code> + backend HTTP (port 80)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Reencrypt</strong> (rechiffrement vers backend)</td>
+                        <td><code>spec.tls.secretName</code> + annotation <code>nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Passthrough</strong> (TLS transmis tel quel)</td>
+                        <td>Annotation <code>nginx.ingress.kubernetes.io/ssl-passthrough: "true"</code> + controller avec <code>--enable-ssl-passthrough</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Partie 2 : Configuration automatique avec cert-manager -->
+        <div class="section" id="cert-manager">
+            <h2>2️⃣ Configuration automatique avec cert-manager</h2>
+            <p><strong>cert-manager</strong> automatise la gestion des certificats TLS en s'intégrant à Let's Encrypt ou d'autres autorités de certification. Il propose deux challenges principaux : HTTP-01 et DNS-01.</p>
+
+            <h3>📦 Installation de cert-manager (via Helm)</h3>
+            <pre><code># Ajout du dépôt Jetstack
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+
+# Installation avec les CRDs
+helm install cert-manager jetstack/cert-manager \
+  --namespace cert-manager --create-namespace \
+  --set crds.enabled=true</code></pre>
+            <p>Les pods suivants doivent être opérationnels : <code>cert-manager</code>, <code>cert-manager-webhook</code>, <code>cert-manager-cainjector</code>.</p>
+
+            <h3>🔐 Challenge HTTP-01</h3>
+            <p>Ce challenge prouve la propriété du domaine en déposant un fichier temporaire sur le serveur web du domaine, accessible via HTTP.</p>
+
+            <h4>Création du ClusterIssuer (staging Let's Encrypt)</h4>
+            <pre><code>apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    email: admin@example.com
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+    - http01:
+        ingress:
+          ingressClassName: nginx</code></pre>
+            <div class="note">
+                💡 Le solver http01 crée un pod temporaire (solver) qui répondra au challenge de Let's Encrypt. L'annotation <code>cert-manager.io/cluster-issuer</code> sur l'Ingress déclenchera la résolution.
+            </div>
+
+            <h4>Ingress avec demande de certificat</h4>
+            <pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mon-app
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - monapp.example.com
+    secretName: monapp-tls   # Le certificat sera stocké dans ce secret
+  rules:
+  - host: monapp.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mon-app
+            port:
+              number: 80</code></pre>
+
+            <div class="success">
+                ✅ Une fois appliqué, cert-manager crée un secret <code>monapp-tls</code> contenant le certificat signé. Le renouvellement est automatique avant expiration.
+            </div>
+
+            <h3>🌐 Challenge DNS-01</h3>
+            <p>Ce challenge est utilisé lorsque le serveur n'est pas accessible publiquement ou pour les domaines sauvages (wildcard). Il consiste à créer un enregistrement TXT dans le DNS du domaine.</p>
+
+            <h4>Configuration du ClusterIssuer avec DNS-01 (exemple Cloudflare)</h4>
+            <pre><code>apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-dns
+spec:
+  acme:
+    email: admin@example.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+    - dns01:
+        cloudflare:
+          apiTokenSecretRef:
+            name: cloudflare-api-token
+            key: api-token</code></pre>
+
+            <h4>Secret pour le token Cloudflare</h4>
+            <pre><code>apiVersion: v1
+kind: Secret
+metadata:
+  name: cloudflare-api-token
+type: Opaque
+stringData:
+  api-token: xxxxxxxxxxxxxxxxx</code></pre>
+
+            <div class="warning">
+                ⚠️ <strong>Privilèges nécessaires :</strong> Le token Cloudflare doit avoir les permissions <strong>Zone Read</strong> et <strong>Zone Edit</strong> pour créer/supprimer l'enregistrement TXT <code>_acme-challenge.&lt;domaine&gt;</code>. Si la granularité n'est pas possible, il faut utiliser des politiques de sécurité au niveau du cluster (approver-policy, RBAC).
+            </div>
+
+            <div class="note">
+                💡 <strong>Limitation DNS-01 :</strong> Si vous accordez les droits Zone Read/Edit sur tout le domaine, alors le token peut aussi modifier les enregistrements A, MX, AAAA, etc. Une pratique sécurisée est de créer un token avec des permissions restreintes à <code>_acme-challenge</code> si le fournisseur le permet, sinon d'utiliser un sous-domaine dédié.
+            </div>
+        </div>
+
+        <!-- Tableau récapitulatif des challenges -->
+        <div class="section">
+            <h2>📊 Comparaison des challenges cert-manager</h2>
+            <table class="conf-table">
+                <thead>
+                    <tr><th>Challenge</th><th>Méthode</th><th>Avantages</th><th>Inconvénients</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>HTTP-01</strong></td>
+                        <td>Dépose un fichier sur le serveur web</td>
+                        <td>Simple, ne nécessite pas d'accès DNS, fonctionne sans configuration DNS avancée</td>
+                        <td>Nécessite que le serveur soit accessible publiquement sur le port 80, pas de wildcard</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DNS-01</strong></td>
+                        <td>Crée un enregistrement TXT dans le DNS</td>
+                        <td>Permet les wildcards, fonctionne même si le serveur n'est pas exposé publiquement</td>
+                        <td>Nécessite un accès API au fournisseur DNS, plus complexe à sécuriser</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Ressources -->
+        <div class="section">
+            <h2>📚 Ressources utiles</h2>
+            <ul style="margin-left: 2rem;">
+                <li><a href="https://cert-manager.io/docs/" style="color: #6c9fd1;">Documentation officielle cert-manager</a></li>
+                <li><a href="https://letsencrypt.org/fr/docs/challenge-types/" style="color: #6c9fd1;">Types de challenges Let's Encrypt</a></li>
+                <li><a href="https://kubernetes.github.io/ingress-nginx/user-guide/tls/" style="color: #6c9fd1;">TLS avec NGINX Ingress Controller</a></li>
+                <li><a href="https://docs.openshift.com/container-platform/4.12/networking/routes/secured-routes.html" style="color: #6c9fd1;">Routes sécurisées dans OpenShift</a></li>
+            </ul>
+        </div>
+
+        <footer>
+            Logwire - GUEZOUT Arezki
+        </footer>
+    </div>
+</body>
+</html>
