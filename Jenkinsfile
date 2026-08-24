@@ -5,7 +5,7 @@ pipeline {
         IMAGE_NAME = "mon-site"
         IMAGE_TAG  = "${BUILD_NUMBER}"
         REGISTRY   = "docker.io"
-        DOCKER_IMAGE = "$docker.io/merlan75/mon-site:${v1}"
+        DOCKER_IMAGE = "$docker.io/merlan75/mon-site:${latest}"
     }
 
     stages {
@@ -18,22 +18,22 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh """
+                sh "
                     docker build \
                         -t ${DOCKER_IMAGE} \
                         .
-                """
+                "
             }
         }
 
         stage('Scan') {
             steps {
-                sh """
+                sh "
                     trivy image \
                         --severity HIGH,CRITICAL \
                         --exit-code 1 \
                         ${DOCKER_IMAGE}
-                """
+                "
             }
         }
 
@@ -46,7 +46,7 @@ pipeline {
                         passwordVariable: 'DOCKER_PASSWORD'
                     )
                 ]) {
-                    sh """
+                    sh "
                         echo "\$DOCKER_PASSWORD" | docker login ${REGISTRY} \
                             -u "\$DOCKER_USERNAME" \
                             --password-stdin
@@ -54,14 +54,14 @@ pipeline {
                         docker push ${DOCKER_IMAGE}
 
                         docker logout ${REGISTRY}
-                    """
+                    "
                 }
             }
         }
 
         stage('Deploy') {
             steps {
-                sh """
+                sh "
                     docker pull ${DOCKER_IMAGE}
 
                     docker stop mon-site || true
@@ -71,7 +71,7 @@ pipeline {
                         --name mon-site \
                         -p 80:80 \
                         ${DOCKER_IMAGE}
-                """
+                "
             }
         }
     }
